@@ -9,8 +9,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23b9ff3f'/%3E%3Cstop offset='1' stop-color='%234fe7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%23070c18'/%3E%3Cpath d='M32 9 53 32 32 55 11 32Z' fill='url(%23g)'/%3E%3Cpath d='M32 21 41 32 32 43 23 32Z' fill='%23070c18'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=6">
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -39,9 +39,9 @@
       <p class="auth-sub">মাসের বাজেট, বছরের হিসাব আর ভবিষ্যতের স্বপ্ন — সব এক জায়গায়, গেমের মতো সহজ। প্রতিটি সঞ্চয় মানেই XP। প্রতিটি সিদ্ধান্ত মানেই লেভেল আপ।</p>
 
       <div class="auth-feats">
-        <div class="feat"><span class="feat-ico">🎯</span><div><b>লক্ষ্য মিশন</b><small>স্বপ্নকে টার্গেট বানাও, ধাপে ধাপে জমাও</small></div></div>
-        <div class="feat"><span class="feat-ico">⚡</span><div><b>স্মার্ট বাজেট</b><small>মাস ও বছরের খরচ-সঞ্চয় এক নজরে</small></div></div>
-        <div class="feat"><span class="feat-ico">🏆</span><div><b>লেভেল ও স্ট্রিক</b><small>প্রতিদিন হিসাব রাখলে বাড়বে ধারাবাহিকতা</small></div></div>
+        <div class="feat"><span class="feat-ico"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><div><b>লক্ষ্য মিশন</b><small>স্বপ্নকে টার্গেট বানাও, ধাপে ধাপে জমাও</small></div></div>
+        <div class="feat"><span class="feat-ico"><svg viewBox="0 0 24 24" class="ico"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12Z"/></svg></span><div><b>স্মার্ট বাজেট</b><small>মাস ও বছরের খরচ-সঞ্চয় এক নজরে</small></div></div>
+        <div class="feat"><span class="feat-ico"><svg viewBox="0 0 24 24" class="ico"><path d="M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4M12 13v4m-3 3h6m-5-3h4v3h-4Z"/></svg></span><div><b>লেভেল ও স্ট্রিক</b><small>প্রতিদিন হিসাব রাখলে বাড়বে ধারাবাহিকতা</small></div></div>
       </div>
 
       <div class="auth-path" aria-hidden="true">
@@ -110,11 +110,11 @@
 
       <nav class="side-nav" aria-label="প্রধান মেনু">
         <button type="button" class="nav-item active" data-tab="dashboard">
-          <svg viewBox="0 0 24 24" class="ico"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg>
+          <svg viewBox="0 0 24 24" class="ico"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
           <span>ড্যাশবোর্ড</span>
         </button>
         <button type="button" class="nav-item" data-tab="expenses">
-          <svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 0 5H6a2.5 2.5 0 0 1-2.5-2.5Zm10 9a2.5 2.5 0 0 1 2.5-2.5h4.5v5H16a2.5 2.5 0 0 1-2.5-2.5ZM3.5 7.5V16A3 3 0 0 0 6.5 19h4"/></svg>
+          <svg viewBox="0 0 24 24" class="ico"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18m-5 4.5h3"/></svg>
           <span>আয় ও খরচ</span>
         </button>
         <button type="button" class="nav-item" data-tab="goals">
@@ -122,8 +122,16 @@
           <span>সঞ্চয় ও লক্ষ্য</span>
         </button>
         <button type="button" class="nav-item" data-tab="debts">
-          <svg viewBox="0 0 24 24" class="ico"><path d="M7 11 12 6l5 5M7 17l5-5 5 5"/></svg>
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4 8h15m0 0-3.5-3.5M19 8l-3.5 3.5M20 16H5m0 0 3.5-3.5M5 16l3.5 3.5"/></svg>
           <span>ধার-দেনা</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="groups">
+          <svg viewBox="0 0 24 24" class="ico"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3 2.6-5 6-5s6 2 6 5M16 5.6a2.6 2.6 0 0 1 0 5M17 14.3c2.5.4 4 2.1 4 4.7"/></svg>
+          <span>গ্রুপ কালেকশন</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="rank">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4M12 13v4m-3 3h6m-5-3h4v3h-4Z"/></svg>
+          <span>গ্লোবাল র‍্যাঙ্কিং</span>
         </button>
         <button type="button" class="nav-item" data-tab="year">
           <svg viewBox="0 0 24 24" class="ico"><path d="M5 20V11M12 20V4m7 16v-6"/></svg>
@@ -147,7 +155,7 @@
       <header class="topbar">
         <div class="top-brand">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 64 64" width="28" height="28"><path d="M32 6 56 32 32 58 8 32Z" fill="none" stroke="url(#bm3)" stroke-width="3"/><path d="M32 19 43 32 32 45 21 32Z" fill="url(#bm3)"/><defs><linearGradient id="bm3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9ff3f"/><stop offset="1" stop-color="#4fe7ff"/></linearGradient></defs></svg>
+            <svg viewBox="0 0 64 64" width="26" height="26"><path d="M32 6 56 32 32 58 8 32Z" fill="none" stroke="url(#bm3)" stroke-width="3"/><path d="M32 19 43 32 32 45 21 32Z" fill="url(#bm3)"/><defs><linearGradient id="bm3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9ff3f"/><stop offset="1" stop-color="#4fe7ff"/></linearGradient></defs></svg>
           </span>
           <span class="brand-word">FIN<span>QUEST</span></span>
         </div>
@@ -175,10 +183,16 @@
           </div>
           <div id="announceBar"></div>
           <div id="dashHero"></div>
+          <div id="checkinCard"></div>
           <div id="dashStats" class="stats-grid"></div>
           <div class="dash-grid">
             <div class="card" id="monthStory"></div>
             <div class="card" id="missionsCard"></div>
+          </div>
+          <div class="card" id="heatmapCard"></div>
+          <div class="dash-grid">
+            <div class="card" id="weeklyCard"></div>
+            <div class="card" id="rankPreview"></div>
           </div>
           <div class="dash-grid">
             <div class="card" id="recentCard"></div>
@@ -331,6 +345,35 @@
           </div>
         </section>
 
+        <!-- Groups -->
+        <section class="tab-panel" data-panel="groups">
+          <div class="panel-intro">
+            <div>
+              <p class="eyebrow">দলগত সংগ্রহ</p>
+              <h1 class="page-title">গ্রুপ ও কালেকশন</h1>
+              <p class="panel-sub">ক্লাব, ক্লাস, চ্যারিটি বা মাহফিলের টাকা — এক জায়গায় স্বচ্ছ হিসাব।</p>
+            </div>
+            <div class="intro-actions">
+              <button type="button" class="btn btn-ghost" data-action="open-join-group">কোড দিয়ে যোগ হও</button>
+              <button type="button" class="btn btn-primary" data-action="open-create-group">＋ নতুন গ্রুপ</button>
+            </div>
+          </div>
+          <div id="groupDetail" class="hidden"></div>
+          <div id="groupsList"></div>
+        </section>
+
+        <!-- Global ranking -->
+        <section class="tab-panel" data-panel="rank">
+          <div class="panel-intro">
+            <div>
+              <p class="eyebrow">সবার সেরা</p>
+              <h1 class="page-title">গ্লোবাল র‍্যাঙ্কিং</h1>
+              <p class="panel-sub">যত বেশি XP, তত উপরে। সবাই দেখতে পারবে কে এগিয়ে আছে।</p>
+            </div>
+          </div>
+          <div id="rankView"></div>
+        </section>
+
         <!-- Year view -->
         <section class="tab-panel" data-panel="year">
           <div class="panel-intro">
@@ -351,11 +394,11 @@
 
     <nav class="bottom-nav" aria-label="মোবাইল মেনু">
       <button type="button" class="bn-item active" data-tab="dashboard">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
         <span>হোম</span>
       </button>
       <button type="button" class="bn-item" data-tab="expenses">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 0 5H6a2.5 2.5 0 0 1-2.5-2.5Zm10 9a2.5 2.5 0 0 1 2.5-2.5h4.5v5H16a2.5 2.5 0 0 1-2.5-2.5ZM3.5 7.5V16A3 3 0 0 0 6.5 19h4"/></svg>
+        <svg viewBox="0 0 24 24" class="ico"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18m-5 4.5h3"/></svg>
         <span>খরচ</span>
       </button>
       <button type="button" class="bn-item" data-tab="goals">
@@ -363,12 +406,16 @@
         <span>লক্ষ্য</span>
       </button>
       <button type="button" class="bn-item" data-tab="debts">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M7 11 12 6l5 5M7 17l5-5 5 5"/></svg>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M4 8h15m0 0-3.5-3.5M19 8l-3.5 3.5M20 16H5m0 0 3.5-3.5M5 16l3.5 3.5"/></svg>
         <span>ধার</span>
       </button>
-      <button type="button" class="bn-item" data-tab="year">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M5 20V11M12 20V4m7 16v-6"/></svg>
-        <span>বছর</span>
+      <button type="button" class="bn-item" data-tab="groups">
+        <svg viewBox="0 0 24 24" class="ico"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3 2.6-5 6-5s6 2 6 5M16 5.6a2.6 2.6 0 0 1 0 5M17 14.3c2.5.4 4 2.1 4 4.7"/></svg>
+        <span>গ্রুপ</span>
+      </button>
+      <button type="button" class="bn-item" data-tab="rank">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4M12 13v4m-3 3h6m-5-3h4v3h-4Z"/></svg>
+        <span>র‍্যাঙ্ক</span>
       </button>
     </nav>
   </div>
@@ -387,6 +434,9 @@
   <div id="modalRoot"></div>
   <div id="toastRoot" class="toast-root" aria-live="polite"></div>
 
-  <script src="/app.js?v=3"></script>
+  <script src="/app.js?v=5"></script>
+  <script src="/features.js?v=1"></script>
+  <script src="/groups.js?v=1"></script>
+  <script src="/pdf.js?v=1"></script>
 </body>
 </html>

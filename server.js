@@ -22,13 +22,19 @@ const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
 const CATEGORIES = ['খাবার', 'যাতায়াত', 'বাসা/ভাড়া', 'বিল', 'শিক্ষা', 'স্বাস্থ্য', 'বিনোদন', 'কেনাকাটা', 'পরিবার', 'অন্যান্য'];
 const GOAL_COLORS = ['#b8ff3d', '#4de8ff', '#8f7bff', '#ffc857', '#ff6b81', '#35e0a1'];
 const GOAL_ICONS = ['🎯', '🏠', '🚗', '✈️', '🎓', '💻', '📱', '💍', '🏥', '🛡️', '🌴', '🎮'];
+const GOAL_ICON_KEYS = ['target', 'home', 'car', 'plane', 'grad', 'laptop', 'phone', 'ring', 'health', 'shield', 'palm', 'game'];
+const GROUP_TYPES = ['ক্লাব', 'ক্লাস', 'সংগঠন', 'ব্যবসা', 'চ্যারিটি', 'মাহফিল', 'অন্যান্য'];
+const GROUP_CYCLES = ['monthly', 'weekly'];
+const PAY_METHODS = ['হাতে নগদ', 'বিকাশ', 'নগদ', 'রকেট', 'ব্যাংক', 'অন্যান্য'];
+const PENALTY_XP = 25;
+const CHECKIN_XP = 25;
 
 /* ------------------------------------------------------------------ */
 /* Database                                                            */
 /* ------------------------------------------------------------------ */
 
 function defaultDb() {
-  return { users: [], sessions: {}, adminSessions: {}, announcement: { text: '', active: false, updatedAt: null } };
+  return { users: [], groups: [], sessions: {}, adminSessions: {}, announcement: { text: '', active: false, updatedAt: null } };
 }
 
 let db = defaultDb();
@@ -41,6 +47,7 @@ function loadDb() {
       const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
       db = Object.assign(defaultDb(), raw);
       if (!Array.isArray(db.users)) db.users = [];
+      if (!Array.isArray(db.groups)) db.groups = [];
     } else {
       saveDb();
     }
@@ -145,6 +152,8 @@ function publicUser(user) {
     savings: user.savings || [],
     debts: user.debts || [],
     goals: user.goals || [],
+    checkins: user.checkins || [],
+    penalties: user.penalties || [],
   };
 }
 
@@ -166,6 +175,8 @@ function newUser(name, email, password) {
     savings: [],
     debts: [],
     goals: [],
+    checkins: [],
+    penalties: [],
   };
 }
 
@@ -177,6 +188,133 @@ function touchStreak(user) {
     .format(new Date(Date.now() - 86400000));
   s.count = s.lastDay === yesterday ? (s.count || 0) + 1 : 1;
   s.lastDay = today;
+}
+
+/* ------------------------------------------------------------------ */
+/* Monthly check-in (1–7) + penalties (all dates in Asia/Dhaka)        */
+/* ------------------------------------------------------------------ */
+
+function nextMonthStr(ym) {
+  let [y, m] = ym.split('-').map(Number);
+  m += 1;
+  if (m > 12) { m = 1; y += 1; }
+  return `${y}-${String(m).padStart(2, '0')}`;
+}
+
+function applyPenalties(user) {
+  if (!Array.isArray(user.checkins)) user.checkins = [];
+  if (!Array.isArray(user.penalties)) user.penalties = [];
+  const today = serverDay();
+  const curM = today.slice(0, 7);
+  const curD = Number(today.slice(8, 10));
+  const cutoff = curD >= 8 ? curM : (() => {
+    let [y, m] = curM.split('-').map(Number);
+    m -= 1; if (m < 1) { m = 12; y -= 1; }
+    return `${y}-${String(m).padStart(2, '0')}`;
+  })();
+  const created = user.createdAt ? new Date(user.createdAt) : new Date();
+  const joinDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(created);
+  const joinM = joinDay.slice(0, 7);
+  const has = new Set(user.checkins.map((c) => c && c.month));
+  const penalized = new Set(user.penalties);
+  let month = Number(joinDay.slice(8, 10)) <= 7 ? joinM : nextMonthStr(joinM);
+  let changed = 0;
+  let guard = 0;
+  while (month <= cutoff && guard++ < 120) {
+    if (!has.has(month) && !penalized.has(month)) {
+      user.penalties.push(month);
+      user.xp = Math.max(0, (user.xp || 0) - PENALTY_XP);
+      changed++;
+    }
+    month = nextMonthStr(month);
+  }
+  return changed;
+}
+
+/* ------------------------------------------------------------------ */
+/* Groups (community collections)                                      */
+/* ------------------------------------------------------------------ */
+
+function groupCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let tries = 0; tries < 40; tries++) {
+    let code = '';
+    for (let i = 0; i < 6; i++) code += alphabet[crypto.randomInt(0, alphabet.length)];
+    if (!db.groups.some((g) => g.code === code)) return code;
+  }
+  return 'G' + crypto.randomBytes(3).toString('hex').toUpperCase();
+}
+
+function weekStartStr(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00Z');
+  const off = (d.getUTCDay() + 1) % 7; // week starts Saturday (Bangladesh)
+  d.setUTCDate(d.getUTCDate() - off);
+  return d.toISOString().slice(0, 10);
+}
+
+function periodKeyFor(cycle, dateStr) {
+  return cycle === 'weekly' ? weekStartStr(dateStr) : dateStr.slice(0, 7);
+}
+
+function memberName(id) {
+  const u = db.users.find((x) => x.id === id);
+  return u ? u.name : 'সদস্য';
+}
+
+function groupSummary(g, me) {
+  const collected = round2(g.contributions.reduce((s, c) => s + c.amount, 0));
+  return {
+    id: g.id, name: g.name, type: g.type, desc: g.desc || '', code: g.code,
+    cycle: g.cycle, amount: g.amount || 0, members: g.members.length,
+    collected, goals: g.goals.length,
+    myRole: g.leaderId === me.id ? 'leader' : (g.coLeaders || []).includes(me.id) ? 'co-leader' : 'member',
+    leaderName: memberName(g.leaderId), createdAt: g.createdAt, updatedAt: g.updatedAt,
+  };
+}
+
+function groupDetail(g, me) {
+  const today = serverDay();
+  const periodKey = periodKeyFor(g.cycle, today);
+  const isLeader = g.leaderId === me.id;
+  const isStaff = isLeader || (g.coLeaders || []).includes(me.id);
+  const roleOf = (uid) => (g.leaderId === uid ? 'leader' : (g.coLeaders || []).includes(uid) ? 'co-leader' : 'member');
+  const contribs = g.contributions.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const totalPaidOf = (uid) => round2(g.contributions.filter((c) => c.userId === uid).reduce((s, c) => s + c.amount, 0));
+  const paidThisOf = (uid) => round2(g.contributions.filter((c) => c.userId === uid && periodKeyFor(g.cycle, c.date) === periodKey).reduce((s, c) => s + c.amount, 0));
+  const noteOf = (uid) => { const n = (g.dueNotes || []).find((x) => x.userId === uid && x.periodKey === periodKey); return n ? n.text : ''; };
+  const members = g.members.map((m) => {
+    const paidThis = paidThisOf(m.userId);
+    return {
+      id: m.userId, name: memberName(m.userId), role: roleOf(m.userId), joinedAt: m.joinedAt,
+      paidThis, totalPaid: totalPaidOf(m.userId), due: round2(Math.max(0, (g.amount || 0) - paidThis)), reason: noteOf(m.userId),
+    };
+  });
+  const collected = round2(g.contributions.reduce((s, c) => s + c.amount, 0));
+  const allocated = round2(g.goals.reduce((s, x) => s + (x.saved || 0), 0));
+  const thisPeriod = round2(g.contributions.filter((c) => periodKeyFor(g.cycle, c.date) === periodKey).reduce((s, c) => s + c.amount, 0));
+  const ranking = members.slice().sort((a, b) => b.totalPaid - a.totalPaid || a.name.localeCompare(b.name)).map((m, i) => ({ userId: m.id, name: m.name, total: m.totalPaid, rank: i + 1 }));
+  return {
+    id: g.id, name: g.name, type: g.type, desc: g.desc || '', code: g.code, cycle: g.cycle, amount: g.amount || 0,
+    leaderId: g.leaderId, isLeader, isStaff, myRole: isLeader ? 'leader' : isStaff ? 'co-leader' : 'member',
+    cycleLabel: g.cycle === 'weekly' ? 'সাপ্তাহিক' : 'মাসিক', periodKey,
+    createdAt: g.createdAt, updatedAt: g.updatedAt,
+    leader: { id: g.leaderId, name: memberName(g.leaderId) },
+    coLeaders: (g.coLeaders || []).map((id) => ({ id, name: memberName(id) })),
+    members,
+    contributions: contribs.slice(0, 300).map((c) => ({
+      id: c.id, userId: c.userId, name: memberName(c.userId), amount: c.amount, date: c.date, note: c.note || '',
+      method: c.method || 'হাতে নগদ', recordedBy: c.recordedBy, recordedByName: memberName(c.recordedBy), createdAt: c.createdAt,
+    })),
+    contributionTotal: g.contributions.length,
+    ranking,
+    goals: g.goals.map((x) => ({ id: x.id, title: x.title, target: x.target, saved: x.saved || 0, deadline: x.deadline || '', createdAt: x.createdAt })),
+    collected, thisPeriod, allocated, free: round2(Math.max(0, collected - allocated)),
+    invites: g.members.length,
+  };
+}
+
+function findGroup(id) {
+  return (db.groups || []).find((g) => g.id === id) || null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -318,6 +456,7 @@ async function apiAuth(req, res, pathname) {
     }
     user.lastLoginAt = new Date().toISOString();
     touchStreak(user);
+    applyPenalties(user);
     const token = createSession(db.sessions, SESSION_TTL);
     db.sessions[token].userId = user.id;
     setCookie(res, 'fq_sid', token, SESSION_TTL);
@@ -352,10 +491,200 @@ async function apiUser(req, res, pathname) {
   const user = authUser(req);
   if (!user) return json(res, 401, { error: 'আগে লগইন করো।' });
 
+  if (applyPenalties(user)) queueSave();
+
   const method = req.method;
 
   if (method === 'GET' && pathname === '/api/me') {
     return json(res, 200, { user: publicUser(user) });
+  }
+
+  // Monthly check-in: how much money I have (days 1–7, Dhaka time)
+  if (method === 'POST' && pathname === '/api/checkin') {
+    const body = await readBody(req);
+    const today = serverDay();
+    const month = today.slice(0, 7);
+    const day = Number(today.slice(8, 10));
+    const amount = amountOf(body.amount, { allowZero: true });
+    if (day > 7) return json(res, 400, { error: 'চেক-ইন শুধু মাসের ১–৭ তারিখে করা যায়।' });
+    if (amount === null) return json(res, 400, { error: 'সঠিক টাকার পরিমাণ লেখো।' });
+    if (!Array.isArray(user.checkins)) user.checkins = [];
+    let entry = user.checkins.find((c) => c.month === month);
+    let xpGain = 0;
+    if (entry) {
+      entry.amount = amount; entry.updatedAt = new Date().toISOString();
+    } else {
+      entry = { month, amount, day, createdAt: new Date().toISOString() };
+      user.checkins.push(entry);
+      xpGain = CHECKIN_XP;
+    }
+    const a = award(user, xpGain);
+    queueSave();
+    return json(res, 200, { data: publicUser(user), award: a, checkin: entry });
+  }
+
+  // Global ranking by points
+  if (method === 'GET' && pathname === '/api/leaderboard') {
+    let changed = false;
+    for (const usr of db.users) if (applyPenalties(usr)) changed = true;
+    if (changed) queueSave();
+    const sorted = db.users.slice().sort((a, b) => (b.xp || 0) - (a.xp || 0) || ((b.streak && b.streak.count) || 0) - ((a.streak && a.streak.count) || 0) || String(a.createdAt).localeCompare(String(b.createdAt)));
+    const leaders = sorted.slice(0, 60).map((usr, i) => ({
+      rank: i + 1, id: usr.id, name: usr.name, xp: usr.xp || 0, level: levelFor(usr.xp || 0),
+      streak: (usr.streak && usr.streak.count) || 0, isMe: usr.id === user.id,
+    }));
+    const myIndex = sorted.findIndex((usr) => usr.id === user.id);
+    const me = myIndex === -1 ? null : {
+      rank: myIndex + 1, id: user.id, name: user.name, xp: user.xp || 0, level: levelFor(user.xp || 0),
+      streak: (user.streak && user.streak.count) || 0, total: sorted.length, isMe: true,
+    };
+    return json(res, 200, { leaders, me, total: sorted.length });
+  }
+
+  // ---------- Groups ----------
+  if (method === 'GET' && pathname === '/api/groups') {
+    const mine = (db.groups || []).filter((g) => g.members.some((m) => m.userId === user.id));
+    mine.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+    return json(res, 200, { groups: mine.map((g) => groupSummary(g, user)), limit: 20 });
+  }
+
+  if (method === 'POST' && pathname === '/api/groups') {
+    const body = await readBody(req);
+    const name = safeText(body.name, 60);
+    const type = GROUP_TYPES.includes(body.type) ? body.type : 'অন্যান্য';
+    const desc = safeText(body.desc, 160);
+    const cycle = body.cycle === 'weekly' ? 'weekly' : 'monthly';
+    const amount = body.amount === '' || body.amount === undefined || body.amount === null ? 0 : amountOf(body.amount, { allowZero: true });
+    if (name.length < 2) return json(res, 400, { error: 'গ্রুপের নাম লেখো (কমপক্ষে ২ অক্ষর)।' });
+    if (amount === null) return json(res, 400, { error: 'সঠিক টাকার পরিমাণ লেখো।' });
+    const mineCount = (db.groups || []).filter((g) => g.leaderId === user.id).length;
+    if (mineCount >= 10) return json(res, 400, { error: 'সর্বোচ্চ ১০টি গ্রুপের লিডার হওয়া যায়।' });
+    if ((db.groups || []).length >= 500) return json(res, 503, { error: 'এই মুহূর্তে নতুন গ্রুপ তৈরি বন্ধ।' });
+    const nowIso = new Date().toISOString();
+    const g = {
+      id: uid('grp'), name, type, desc, code: groupCode(), cycle, amount, leaderId: user.id,
+      coLeaders: [], members: [{ userId: user.id, joinedAt: nowIso }], contributions: [], goals: [], dueNotes: [],
+      createdAt: nowIso, updatedAt: nowIso,
+    };
+    db.groups.push(g);
+    const a = award(user, 15);
+    queueSave();
+    return json(res, 201, { group: groupDetail(g, user), award: a });
+  }
+
+  if (method === 'POST' && pathname === '/api/groups/join') {
+    const body = await readBody(req);
+    const code = safeText(body.code, 12).toUpperCase();
+    const g = (db.groups || []).find((x) => x.code === code);
+    if (!g) return json(res, 404, { error: 'এই কোডে কোনো গ্রুপ পাওয়া যায়নি।' });
+    if (!g.members.some((m) => m.userId === user.id)) {
+      if (g.members.length >= 300) return json(res, 400, { error: 'গ্রুপে সদস্য সংখ্যা পূর্ণ হয়ে গেছে।' });
+      g.members.push({ userId: user.id, joinedAt: new Date().toISOString() });
+      g.updatedAt = new Date().toISOString();
+      queueSave();
+    }
+    return json(res, 200, { group: groupSummary(g, user), joined: true });
+  }
+
+  if (pathname.startsWith('/api/groups/')) {
+    const parts = pathname.split('/');
+    const gid = parts[3];
+    const action = parts[4] || '';
+    if (!isId(gid)) return json(res, 400, { error: 'ভুল গ্রুপ আইডি।' });
+    const g = findGroup(gid);
+    if (!g) return json(res, 404, { error: 'গ্রুপ পাওয়া যায়নি।' });
+    if (!g.members.some((m) => m.userId === user.id)) return json(res, 403, { error: 'এই গ্রুপের সদস্য নয়, তাই তথ্য দেখা যাবে না।' });
+    const isLeader = g.leaderId === user.id;
+    const isStaff = isLeader || (g.coLeaders || []).includes(user.id);
+    const touchGroup = () => { g.updatedAt = new Date().toISOString(); queueSave(); };
+
+    if (method === 'GET' && action === '') return json(res, 200, { group: groupDetail(g, user) });
+
+    if (method === 'POST' && action === 'contribution') {
+      const body = await readBody(req);
+      const targetId = body.userId && isId(body.userId) ? body.userId : user.id;
+      if (targetId !== user.id && !isStaff) return json(res, 403, { error: 'অন্যের জন্য টাকা শুধু লিডার বা কো-লিডার যোগ করতে পারবেন।' });
+      if (!g.members.some((m) => m.userId === targetId)) return json(res, 400, { error: 'এই সদস্য গ্রুপে নেই।' });
+      const amount = amountOf(body.amount);
+      if (amount === null) return json(res, 400, { error: 'সঠিক টাকার পরিমাণ লেখো।' });
+      const date = isDate(body.date) && body.date ? body.date : serverDay();
+      const note = safeText(body.note, 80);
+      const methodName = PAY_METHODS.includes(body.method) ? body.method : PAY_METHODS[0];
+      if (g.contributions.length >= 5000) return json(res, 400, { error: 'সংগ্রহের সীমা পূর্ণ।' });
+      const entry = { id: uid('con'), userId: targetId, amount, date, note, method: methodName, recordedBy: user.id, createdAt: new Date().toISOString() };
+      g.contributions.push(entry);
+      touchGroup();
+      const a = award(user, 5);
+      return json(res, 200, { group: groupDetail(g, user), award: a, entry });
+    }
+
+    if (method === 'POST' && action === 'co-leader') {
+      if (!isLeader) return json(res, 403, { error: 'শুধু লিডার কো-লিডার বানাতে পারেন।' });
+      const body = await readBody(req);
+      const targetId = isId(body.userId) ? body.userId : '';
+      if (!targetId || targetId === g.leaderId || !g.members.some((m) => m.userId === targetId)) return json(res, 400, { error: 'সঠিক সদস্য বাছো।' });
+      g.coLeaders = g.coLeaders || [];
+      const on = body.on !== false;
+      if (on && !g.coLeaders.includes(targetId)) g.coLeaders.push(targetId);
+      if (!on) g.coLeaders = g.coLeaders.filter((x) => x !== targetId);
+      touchGroup();
+      return json(res, 200, { group: groupDetail(g, user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
+    }
+
+    if (method === 'POST' && action === 'goal') {
+      if (!isStaff) return json(res, 403, { error: 'লক্ষ্য শুধু লিডার বা কো-লিডার তৈরি করতে পারেন।' });
+      const body = await readBody(req);
+      const title = safeText(body.title, 60);
+      const target = amountOf(body.target);
+      const deadline = isMonth(body.deadline) ? body.deadline : '';
+      if (title.length < 2) return json(res, 400, { error: 'লক্ষ্যের নাম লেখো।' });
+      if (target === null) return json(res, 400, { error: 'সঠিক লক্ষ্যমাত্রা লেখো।' });
+      if (g.goals.length >= 20) return json(res, 400, { error: 'সর্বোচ্চ ২০টি গ্রুপ লক্ষ্য রাখা যায়।' });
+      g.goals.push({ id: uid('ggo'), title, target, saved: 0, deadline, createdBy: user.id, createdAt: new Date().toISOString() });
+      touchGroup();
+      const a = award(user, 15);
+      return json(res, 200, { group: groupDetail(g, user), award: a });
+    }
+
+    if (method === 'POST' && action === 'goal-fund') {
+      if (!isStaff) return json(res, 403, { error: 'ফান্ড থেকে টাকা শুধু লিডার বা কো-লিডার যোগ করতে পারেন।' });
+      const body = await readBody(req);
+      const goal = g.goals.find((x) => x.id === (isId(body.goalId) ? body.goalId : ''));
+      if (!goal) return json(res, 404, { error: 'লক্ষ্য পাওয়া যায়নি।' });
+      const amount = amountOf(body.amount, { allowZero: true });
+      if (amount === null) return json(res, 400, { error: 'সঠিক পরিমাণ লেখো।' });
+      const collected = round2(g.contributions.reduce((s, c) => s + c.amount, 0));
+      const allocated = round2(g.goals.reduce((s, x) => s + (x.saved || 0), 0));
+      const free = round2(collected - allocated);
+      if (amount > free + 1e-9) return json(res, 400, { error: 'গ্রুপ ফান্ডে এত টাকা খালি নেই।' });
+      goal.saved = round2(Math.min(goal.target, (goal.saved || 0) + amount));
+      touchGroup();
+      return json(res, 200, { group: groupDetail(g, user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
+    }
+
+    if (method === 'POST' && action === 'reason') {
+      const body = await readBody(req);
+      const targetId = isId(body.userId) ? body.userId : user.id;
+      if (targetId !== user.id && !isStaff) return json(res, 403, { error: 'অন্যের কারণ শুধু লিডার বা কো-লিডার লিখতে পারেন।' });
+      if (!g.members.some((m) => m.userId === targetId)) return json(res, 400, { error: 'এই সদস্য গ্রুপে নেই।' });
+      const text = safeText(body.text, 120);
+      const periodKey = periodKeyFor(g.cycle, serverDay());
+      g.dueNotes = g.dueNotes || [];
+      g.dueNotes = g.dueNotes.filter((x) => !(x.userId === targetId && x.periodKey === periodKey));
+      if (text) g.dueNotes.push({ userId: targetId, periodKey, text, updatedBy: user.id, updatedAt: new Date().toISOString() });
+      touchGroup();
+      return json(res, 200, { group: groupDetail(g, user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
+    }
+
+    if (method === 'POST' && action === 'leave') {
+      if (isLeader) return json(res, 400, { error: 'লিডার গ্রুপ ছাড়তে পারেন না।' });
+      g.members = g.members.filter((m) => m.userId !== user.id);
+      g.coLeaders = (g.coLeaders || []).filter((x) => x !== user.id);
+      touchGroup();
+      return json(res, 200, { ok: true, award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
+    }
+
+    return json(res, 404, { error: 'Not found' });
   }
 
   // Income for a month (upsert)
@@ -473,7 +802,7 @@ async function apiUser(req, res, pathname) {
     const dueDate = isDate(body.dueDate) && body.dueDate ? body.dueDate : '';
     if (amount === null) return json(res, 400, { error: 'সঠিক টাকার পরিমাণ দাও।' });
     if (person.length < 1) return json(res, 400, { error: 'কার সাথে লেনদেন, নাম লিখো।' });
-    const entry = { id: uid('dbt'), type, person, amount, paid: 0, dueDate, note, createdAt: new Date().toISOString() };
+    const entry = { id: uid('dbt'), type, person, amount, paid: 0, dueDate, note, payments: [], createdAt: new Date().toISOString() };
     user.debts.push(entry);
     const a = award(user, 10);
     queueSave();
@@ -496,6 +825,8 @@ async function apiUser(req, res, pathname) {
     const cleared = debt.paid >= debt.amount - 1e-9;
     if (cleared) debt.paid = debt.amount;
     debt.updatedAt = new Date().toISOString();
+    if (!Array.isArray(debt.payments)) debt.payments = [];
+    debt.payments.push({ id: uid('pay'), amount: applied, date: serverDay(), createdAt: debt.updatedAt });
     const a = award(user, 10 + (cleared ? 60 : 0));
     queueSave();
     return json(res, 200, { data: publicUser(user), award: a, cleared });
@@ -517,7 +848,7 @@ async function apiUser(req, res, pathname) {
     const title = safeText(body.title, 50);
     const target = amountOf(body.target);
     const deadline = isMonth(body.deadline) ? body.deadline : '';
-    const icon = GOAL_ICONS.includes(body.icon) ? body.icon : '🎯';
+    const icon = (GOAL_ICON_KEYS.includes(body.icon) || GOAL_ICONS.includes(body.icon)) ? body.icon : 'target';
     const color = GOAL_COLORS.includes(body.color) ? body.color : GOAL_COLORS[0];
     if (title.length < 2) return json(res, 400, { error: 'লক্ষ্যের নাম লিখো।' });
     if (target === null) return json(res, 400, { error: 'সঠিক লক্ষ্যমাত্রা দাও।' });
@@ -634,6 +965,7 @@ async function apiAdmin(req, res, pathname) {
       totalExpense: round2(users.reduce((s, u) => s + u.totals.expense, 0)),
       totalIncome: round2(users.reduce((s, u) => s + u.totals.income, 0)),
       goals: users.reduce((s, u) => s + u.counts.goals, 0),
+      groups: (db.groups || []).length,
       activeToday: 0,
     };
     const today = serverDay();

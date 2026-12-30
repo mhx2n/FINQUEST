@@ -36,8 +36,81 @@
     const [y, mo] = m.split('-');
     return BN_MONTHS[Number(mo) - 1] + ' ' + bn(y);
   };
-  const dateISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const thisMonth = () => dateISO().slice(0, 7);
+  /* Bangladesh time (Asia/Dhaka) for every date/month decision */
+  const DHAKA_TZ = 'Asia/Dhaka';
+  function dhakaISO(d = new Date()) {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: DHAKA_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    } catch (_) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+  const dateISO = (d = new Date()) => dhakaISO(d);
+  const thisMonth = () => dhakaISO().slice(0, 7);
+  const thisYear = () => Number(dhakaISO().slice(0, 4));
+  const dhakaHour = () => {
+    try { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: DHAKA_TZ, hour: '2-digit', hour12: false }).format(new Date())); } catch (_) { return new Date().getHours(); }
+  };
+  const dhakaDayNum = () => Number(dhakaISO().slice(8, 10));
+  const tsToDhakaDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(d.getTime()) ? String(iso).slice(0, 10) : dhakaISO(d); };
+  const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const weekStartOf = (iso) => { const d = new Date(iso + 'T00:00:00Z'); return addDays(iso, -((d.getUTCDay() + 1) % 7)); };
+
+  /* ---------------- premium icon set (inline SVG) ---------------- */
+  const ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>',
+    wallet: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18m-5 4.5h3"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+    debt: '<path d="M4 8h15m0 0-3.5-3.5M19 8l-3.5 3.5M20 16H5m0 0 3.5-3.5M5 16l3.5 3.5"/>',
+    chart: '<path d="M5 20V11M12 20V4m7 16v-6"/>',
+    group: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3 2.6-5 6-5s6 2 6 5M16 5.6a2.6 2.6 0 0 1 0 5M17 14.3c2.5.4 4 2.1 4 4.7"/>',
+    trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4M12 13v4m-3 3h6m-5-3h4v3h-4Z"/>',
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    piggy: '<path d="M4 13c0-3.3 3.2-6 7.5-6S19 9.7 19 13c0 1.5-.6 2.8-1.7 3.8V19a1 1 0 0 1-1 1h-1.6a1 1 0 0 1-1-1v-1h-3v1a1 1 0 0 1-1 1H6.7a1 1 0 0 1-1-1v-1.8C4.6 16.2 4 14.7 4 13Z"/><path d="M19 12h2M8 7.5V5M7 12.5h.01"/>',
+    handshake: '<path d="m3 12 5-5 4 3 4-3 5 5-5 7-4-1-4 1Z"/><path d="m8 7 4 4 4-4"/>',
+    pin: '<path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>',
+    food: '<path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5M3 19h18"/>',
+    bus: '<rect x="4" y="4" width="16" height="14" rx="3"/><path d="M4 11h16M8 18v2m8-2v2M8 14.5h.01M16 14.5h.01"/>',
+    house: '<path d="M4 20V9l8-6 8 6v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/><path d="M9 20v-6h6v6"/>',
+    bill: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12Z"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
+    health: '<path d="M12 21s-8-4.7-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.3-8 11-8 11Z"/><path d="M12 9v6m-3-3h6"/>',
+    film: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3 10h5m8 0h5M3 15h5m8 0h5"/>',
+    bag: '<path d="M5 8h14l1 12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    family: '<circle cx="8" cy="8" r="2.6"/><circle cx="16" cy="8" r="2.6"/><path d="M3 19c0-2.8 2.2-4.5 5-4.5s5 1.7 5 4.5m-1 0c0-2.3 1.6-3.7 4-3.7s4 1.4 4 3.7"/>',
+    sparkles: '<path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10.5" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
+    trash: '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    arrow: '<path d="M5 12h14m0 0-5-5m5 5-5 5"/>',
+    download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/>',
+    share: '<circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="m8.2 10.8 6.6-3.6m0 9.6-6.6-3.6"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    crown: '<path d="M4 18h16M5 8l4 4 3-6 3 6 4-4-1.5 8h-11Z"/>',
+    shield: '<path d="M12 3 5 6v5c0 4.4 3 8 7 10 4-2 7-5.6 7-10V6Z"/><path d="m9 12 2 2 4-4"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    calendar: '<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/>',
+    flame: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.3 2-4.2.2 1.6 1 2.4 2 2.8C11 8.7 10.4 5.5 12 3Z"/>',
+    logout: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    send: '<path d="M21 3 3 10.5l7 2.5 2.5 7Z"/><path d="m10 13 5.5-5.5"/>',
+    alert: '<path d="M12 4 3 20h18Z"/><path d="M12 10v4m0 3h.01"/>',
+    car: '<path d="M5 16V9l2-4h10l2 4v7"/><rect x="3" y="15" width="18" height="4" rx="2"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>',
+    plane: '<path d="M10 4h4l1 7 6 3v2l-6-1-1 5-2-1v-5l-6 1v-2l6-3Z"/>',
+    grad: '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.5M22 9v6"/>',
+    laptop: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20M9 19h6"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    ring: '<circle cx="12" cy="14" r="5"/><path d="m9 9.5 3-5 3 5"/>',
+    palm: '<path d="M12 21c-4-3-7-5.5-7-9a4 4 0 0 1 7-2.5A4 4 0 0 1 19 12c0 3.5-3 6-7 9Z"/>',
+    game: '<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 10v4m-2-2h4m6-1h.01M17 13h.01"/>',
+    edit: '<path d="M4 20h4l11-11-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
+    copyLink: '<path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/>',
+    flag: '<path d="M5 21V4m0 0h11l-2 3.5L16 11H5"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3 2.6-5 6-5s6 2 6 5M16 5.6a2.6 2.6 0 0 1 0 5M17 14.3c2.5.4 4 2.1 4 4.7"/>',
+    coins: '<ellipse cx="12" cy="6.5" rx="7.5" ry="3"/><path d="M4.5 6.5v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-5M4.5 11.5v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-5"/>',
+  };
+  const ico = (name, cls = '') => `<svg viewBox="0 0 24 24" class="ico ${cls}" aria-hidden="true">${ICONS[name] || ICONS.sparkles}</svg>`;
   const dateLabel = (iso) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
     const [y, m, d] = iso.split('-').map(Number);
@@ -48,19 +121,25 @@
   /* ---------------- static maps ---------------- */
   const CATEGORIES = ['খাবার', 'যাতায়াত', 'বাসা/ভাড়া', 'বিল', 'শিক্ষা', 'স্বাস্থ্য', 'বিনোদন', 'কেনাকাটা', 'পরিবার', 'অন্যান্য'];
   const CAT = {
-    'খাবার': { icon: '🍜', color: '#ffc857', tone: 'food' },
-    'যাতায়াত': { icon: '🚌', color: '#4fe7ff', tone: 'bill' },
-    'বাসা/ভাড়া': { icon: '🏠', color: '#9381ff', tone: 'home' },
-    'বিল': { icon: '💡', color: '#4fe7ff', tone: 'bill' },
-    'শিক্ষা': { icon: '📚', color: '#b9ff3f', tone: 'save' },
-    'স্বাস্থ্য': { icon: '🩺', color: '#39e3ad', tone: 'income' },
-    'বিনোদন': { icon: '🎬', color: '#ff6f86', tone: 'debt' },
-    'কেনাকাটা': { icon: '🛍️', color: '#ffc857', tone: 'food' },
-    'পরিবার': { icon: '👨‍👩‍👧', color: '#9381ff', tone: 'home' },
-    'অন্যান্য': { icon: '✨', color: '#8e9bbb', tone: '' },
+    'খাবার': { icon: 'food', color: '#ffc857', tone: 'food' },
+    'যাতায়াত': { icon: 'bus', color: '#4fe7ff', tone: 'bill' },
+    'বাসা/ভাড়া': { icon: 'house', color: '#9381ff', tone: 'home' },
+    'বিল': { icon: 'bill', color: '#4fe7ff', tone: 'bill' },
+    'শিক্ষা': { icon: 'book', color: '#b9ff3f', tone: 'save' },
+    'স্বাস্থ্য': { icon: 'health', color: '#39e3ad', tone: 'income' },
+    'বিনোদন': { icon: 'film', color: '#ff6f86', tone: 'debt' },
+    'কেনাকাটা': { icon: 'bag', color: '#ffc857', tone: 'food' },
+    'পরিবার': { icon: 'family', color: '#9381ff', tone: 'home' },
+    'অন্যান্য': { icon: 'sparkles', color: '#8e9bbb', tone: '' },
   };
-  const GOAL_ICONS = ['🎯', '🏠', '🚗', '✈️', '🎓', '💻', '📱', '💍', '🏥', '🛡️', '🌴', '🎮'];
+  const catIco = (cat) => ico(CAT[cat]?.icon || 'sparkles');
+  const GOAL_ICONS = ['target', 'home', 'car', 'plane', 'grad', 'laptop', 'phone', 'ring', 'health', 'shield', 'palm', 'game'];
+  const GOAL_OLD_EMOJI = { '🎯': 'target', '🏠': 'home', '🚗': 'car', '✈️': 'plane', '🎓': 'grad', '💻': 'laptop', '📱': 'phone', '💍': 'ring', '🏥': 'health', '🛡️': 'shield', '🌴': 'palm', '🎮': 'game' };
+  const goalIcon = (g) => ico(GOAL_OLD_EMOJI[g.icon] || (GOAL_ICONS.includes(g.icon) ? g.icon : 'target'));
   const GOAL_COLORS = ['#b9ff3f', '#4fe7ff', '#9381ff', '#ffc857', '#ff6f86', '#39e3ad'];
+  const GROUP_TYPES = ['ক্লাব', 'ক্লাস', 'সংগঠন', 'ব্যবসা', 'চ্যারিটি', 'মাহফিল', 'অন্যান্য'];
+  const PAY_METHODS = ['হাতে নগদ', 'বিকাশ', 'নগদ', 'রকেট', 'ব্যাংক', 'অন্যান্য'];
+  const BN_WEEKDAYS = ['শনি', 'রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র'];
   const TIPS = [
     'আয়ের ২০% সঞ্চয় — এটাই সোনালি নিয়ম।',
     'ছোট ছোট খরচ লিখে রাখলে বড় ফাঁদ ধরা পড়ে।',
@@ -85,6 +164,12 @@
     savingType: 'deposit',
     announcement: null,
     loadedMonth: '',
+    heatView: 'week',
+    groups: [],
+    group: null,
+    groupTab: 'members',
+    leaderboard: null,
+    pendingJoin: null,
   };
 
   /* ---------------- API ---------------- */
@@ -117,8 +202,8 @@
     const root = $('#toastRoot');
     const el = document.createElement('div');
     el.className = 'toast ' + type;
-    const ico = type === 'success' ? '✓' : type === 'error' ? '!' : '✦';
-    el.innerHTML = `<span>${ico}</span><span>${esc(msg)}</span>`;
+  const mark = type === 'success' ? '✓' : type === 'error' ? '!' : '✦';
+    el.innerHTML = `<span>${mark}</span><span>${esc(msg)}</span>`;
     root.appendChild(el);
     while (root.children.length > 3) root.removeChild(root.firstElementChild);
     setTimeout(() => {
@@ -368,15 +453,17 @@
     }
     state.loadedMonth = '';
     renderAll();
+    if (window.FQ && window.FQ.enterHooks) window.FQ.enterHooks.forEach((fn) => { try { fn(fresh); } catch (e) { console.error(e); } });
     window.scrollTo({ top: 0 });
   }
 
   function setTab(tab) {
-    if (!['dashboard', 'expenses', 'goals', 'debts', 'year'].includes(tab)) return;
+    if (!['dashboard', 'expenses', 'goals', 'debts', 'groups', 'rank', 'year'].includes(tab)) return;
     state.tab = tab;
     $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.dataset.panel === tab));
     $$('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     renderAll();
+    if (window.FQ && window.FQ.tabHooks && window.FQ.tabHooks[tab]) window.FQ.tabHooks[tab].forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
@@ -439,6 +526,7 @@
       if (res.award) handleAward(res.award);
       if (success) toast(success, 'success', 2200);
       renderAll();
+      if (window.FQ && window.FQ.mutateHooks) window.FQ.mutateHooks.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
       return res;
     } catch (ex) {
       toast((errorPrefix ? errorPrefix + ' ' : '') + ex.message, 'error', 3200);
@@ -457,8 +545,8 @@
     $('#avatarInitial').textContent = (user.name || 'F').trim().charAt(0).toUpperCase();
     $('#monthPicker').value = state.month;
     const yearSel = $('#yearPicker');
-    const years = new Set([new Date().getFullYear(), state.year]);
-    for (let y = new Date().getFullYear() - 3; y <= new Date().getFullYear() + 2; y++) years.add(y);
+    const years = new Set([thisYear(), state.year]);
+    for (let y = thisYear() - 3; y <= thisYear() + 2; y++) years.add(y);
     u().incomes.forEach((i) => years.add(Number(i.month.slice(0, 4))));
     u().goals.forEach((g) => { if (g.deadline) years.add(Number(g.deadline.slice(0, 4))); });
     const sorted = Array.from(years).filter((n) => Number.isFinite(n)).sort((a, b) => b - a);
@@ -477,7 +565,7 @@
      DASHBOARD
      ================================================================ */
   function greetingText() {
-    const h = new Date().getHours();
+    const h = dhakaHour();
     const part = h >= 5 && h < 12 ? 'শুভ সকাল' : h >= 12 && h < 16 ? 'শুভ দুপুর' : h >= 16 && h < 19 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
     const first = (u().name || '').trim().split(/\s+/)[0] || 'বন্ধু';
     return `${part}, ${first}!`;
@@ -527,7 +615,7 @@
     const doneCount = missions.filter((x) => x.done).length;
 
     try {
-      $('#dashDate').textContent = new Intl.DateTimeFormat('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+      $('#dashDate').textContent = new Intl.DateTimeFormat('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: DHAKA_TZ }).format(new Date());
     } catch (_) { $('#dashDate').textContent = ''; }
     $('#greeting').textContent = greetingText();
 
@@ -785,9 +873,9 @@
   function goalDeadlineInfo(g) {
     if (!g.deadline) return { txt: 'সময়সীমা নেই', need: '', passed: false };
     const remaining = Math.max(0, g.target - g.saved);
-    const now = new Date();
+    const [cy, cm] = thisMonth().split('-').map(Number);
     const [y, mo] = g.deadline.split('-').map(Number);
-    const months = Math.max(1, (y - now.getFullYear()) * 12 + (mo - 1 - now.getMonth()) + 1);
+    const months = Math.max(1, (y - cy) * 12 + (mo - cm) + 1);
     const passed = g.deadline < thisMonth() && g.saved < g.target;
     const txt = passed ? 'সময় পেরিয়ে গেছে' : monthLabel(g.deadline) + ' পর্যন্ত';
     const need = remaining > 0 && !passed ? `মাসে ${fmtMoney(Math.ceil(remaining / months))} জমালে হবে` : '';
@@ -1042,6 +1130,7 @@
     renderDebts();
     renderYear();
     syncDebtFormSeg();
+    if (window.FQ && window.FQ.renderers) window.FQ.renderers.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
   }
 
   /* ================================================================
@@ -1051,15 +1140,16 @@
     const res = await api(path, { method, body });
     if (res.data) state.user = res.data;
     renderAll();
+    if (window.FQ && window.FQ.mutateHooks) window.FQ.mutateHooks.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
     if (success) toast(success, 'success', 2400);
     if (res.award) setTimeout(() => handleAward(res.award), 240);
     return res;
   }
 
   function nextMonths(n) {
-    const d = new Date();
-    d.setMonth(d.getMonth() + n);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const [y, m] = thisMonth().split('-').map(Number);
+    const total = y * 12 + (m - 1) + n;
+    return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
   }
 
   function openGoalForm() {
@@ -1073,7 +1163,7 @@
           <label class="field"><span>শেষ করতে চাও কখন?</span><input type="month" name="deadline" value="${nextMonths(6)}"></label>
         </div>
         <div class="field"><span>আইকন বাছো</span>
-          <div class="icon-grid">${GOAL_ICONS.map((ic, i) => `<button type="button" class="icon-opt ${i === 0 ? 'active' : ''}" data-icon="${ic}" aria-label="আইকন ${ic}">${ic}</button>`).join('')}</div>
+          <div class="icon-grid">${GOAL_ICONS.map((ic, i) => `<button type="button" class="icon-opt ${i === 0 ? 'active' : ''}" data-icon="${ic}" aria-label="আইকন ${ic}">${ico(ic)}</button>`).join('')}</div>
         </div>
         <div class="field"><span>রঙ বাছো</span>
           <div class="color-row">${GOAL_COLORS.map((c, i) => `<button type="button" class="color-opt ${i === 0 ? 'active' : ''}" data-color="${c}" style="background:${c}" aria-label="রঙ ${c}"></button>`).join('')}</div>
@@ -1084,7 +1174,7 @@
         const deadline = f.elements.deadline.value || '';
         if (title.length < 2) throw new Error('লক্ষ্যের নাম লেখো (কমপক্ষে ২ অক্ষর)।');
         if (!Number.isFinite(target) || target <= 0) throw new Error('সঠিক লক্ষ্যমাত্রা লেখো।');
-        const icon = f.querySelector('.icon-opt.active')?.dataset.icon || GOAL_ICONS[0];
+        const icon = f.querySelector('.icon-opt.active')?.dataset.icon || 'target';
         const color = f.querySelector('.color-opt.active')?.dataset.color || GOAL_COLORS[0];
         await modalMutate('/api/goal', { body: { title, target, deadline, icon, color }, success: 'নতুন লক্ষ্য তৈরি! +২৫ XP' });
         return false;
@@ -1190,6 +1280,9 @@
      ================================================================ */
   function bindGlobal() {
     document.addEventListener('click', (ev) => {
+      if (window.FQ && window.FQ.clickHooks) {
+        for (const h of window.FQ.clickHooks) { try { if (h(ev)) return; } catch (e) { console.error(e); } }
+      }
       const tabBtn = ev.target.closest('[data-tab]');
       if (tabBtn) { setTab(tabBtn.dataset.tab); return; }
 
@@ -1265,7 +1358,7 @@
     });
 
     $('#monthPicker').addEventListener('change', (e) => setMonth(e.target.value));
-    $('#yearPicker').addEventListener('change', (e) => { state.year = Number(e.target.value) || new Date().getFullYear(); renderAll(); });
+    $('#yearPicker').addEventListener('change', (e) => { state.year = Number(e.target.value) || thisYear(); renderAll(); });
     $('#profileBtn').addEventListener('click', openProfile);
     $('#dashStats').addEventListener('animationend', () => {}, { once: true });
   }
@@ -1383,6 +1476,23 @@
       showAuth();
     }
   }
+
+  /* ================================================================
+     EXTENSION BRIDGE — features.js hooks into these
+     ================================================================ */
+  window.FQ = {
+    state, api, toast, handleAward, openModal, openConfirm, renderAll, ico, ICONS,
+    fmtMoney, compact, bn, pl, esc, dateLabel, monthLabel, BN_MONTHS, BN_MONTHS_SHORT,
+    dhakaISO, dateISO, thisMonth, thisYear, dhakaHour, dhakaDayNum, tsToDhakaDate, addDays, weekStartOf, DHAKA_TZ,
+    u, mutate, modalMutate, deleteEntry, openGoalMoney, openProfile, renderGoals, renderDebts, renderDashboard,
+    sum, round2, monthStats, levelTitle, XP_PER_LEVEL, reduceMotion,
+    renderers: [], tabHooks: {}, clickHooks: [], enterHooks: [], mutateHooks: [],
+    onRender(fn) { this.renderers.push(fn); },
+    onTab(tab, fn) { (this.tabHooks[tab] = this.tabHooks[tab] || []).push(fn); },
+    onClick(fn) { this.clickHooks.push(fn); },
+    onEnter(fn) { this.enterHooks.push(fn); },
+    onMutate(fn) { this.mutateHooks.push(fn); },
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
