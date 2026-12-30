@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05070f">
+  <meta name="description" content="FINQUEST — টাকার খেলা, জীবনের জয়। খরচ, সঞ্চয়, লক্ষ্য আর ধার-দেনা সামলাও গেমের মতো।">
+  <title>FINQUEST — টাকার খেলা, জীবনের জয়</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23b9ff3f'/%3E%3Cstop offset='1' stop-color='%234fe7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%23070c18'/%3E%3Cpath d='M32 9 53 32 32 55 11 32Z' fill='url(%23g)'/%3E%3Cpath d='M32 21 41 32 32 43 23 32Z' fill='%23070c18'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=4">
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- boot splash -->
+  <div id="bootSplash" class="boot-splash" aria-hidden="true">
+    <div class="boot-mark">
+      <svg viewBox="0 0 64 64" width="52" height="52"><path d="M32 6 56 32 32 58 8 32Z" fill="none" stroke="url(#bootGrad)" stroke-width="3"/><path d="M32 19 43 32 32 45 21 32Z" fill="url(#bootGrad)"/><defs><linearGradient id="bootGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9ff3f"/><stop offset="1" stop-color="#4fe7ff"/></linearGradient></defs></svg>
+    </div>
+    <span class="boot-word">FINQUEST</span>
+  </div>
+
+  <!-- ============================ AUTH VIEW ============================ -->
+  <div id="authView" class="auth-view hidden">
+    <div class="auth-copy">
+      <div class="brand brand-lg">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="36" height="36"><path d="M32 6 56 32 32 58 8 32Z" fill="none" stroke="url(#bm1)" stroke-width="3"/><path d="M32 19 43 32 32 45 21 32Z" fill="url(#bm1)"/><defs><linearGradient id="bm1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9ff3f"/><stop offset="1" stop-color="#4fe7ff"/></linearGradient></defs></svg>
+        </span>
+        <span class="brand-word">FIN<span>QUEST</span></span>
+      </div>
+
+      <p class="eyebrow"><span class="pulse-dot"></span> টাকার খেলা, জীবনের জয়</p>
+      <h1 class="auth-title">টাকা জমানো নয়।<br><span class="grad-text">টাকাকে জয় করো।</span></h1>
+      <p class="auth-sub">মাসের বাজেট, বছরের হিসাব আর ভবিষ্যতের স্বপ্ন — সব এক জায়গায়, গেমের মতো সহজ। প্রতিটি সঞ্চয় মানেই XP। প্রতিটি সিদ্ধান্ত মানেই লেভেল আপ।</p>
+
+      <div class="auth-feats">
+        <div class="feat"><span class="feat-ico">🎯</span><div><b>লক্ষ্য মিশন</b><small>স্বপ্নকে টার্গেট বানাও, ধাপে ধাপে জমাও</small></div></div>
+        <div class="feat"><span class="feat-ico">⚡</span><div><b>স্মার্ট বাজেট</b><small>মাস ও বছরের খরচ-সঞ্চয় এক নজরে</small></div></div>
+        <div class="feat"><span class="feat-ico">🏆</span><div><b>লেভেল ও স্ট্রিক</b><small>প্রতিদিন হিসাব রাখলে বাড়বে ধারাবাহিকতা</small></div></div>
+      </div>
+
+      <div class="auth-path" aria-hidden="true">
+        <svg viewBox="0 0 420 70" preserveAspectRatio="none">
+          <path d="M8 52 C 70 8, 120 66, 180 34 S 300 8, 412 40" fill="none" stroke="rgba(185,255,63,.25)" stroke-width="2" stroke-dasharray="5 7" class="dash-move"/>
+        </svg>
+        <span style="left:2%"></span><span style="left:30%"></span><span style="left:58%"></span><span style="left:86%"></span>
+        <i class="flag">🏁</i>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login" role="tab">লগইন</button>
+        <button type="button" class="auth-tab" data-auth-tab="register" role="tab">নতুন শুরু</button>
+        <span class="auth-tab-pill" id="authTabPill"></span>
+      </div>
+
+      <form id="loginForm" class="auth-form" autocomplete="on" novalidate>
+        <h2>আবার স্বাগতম 👋</h2>
+        <p class="form-lead">তোমার ফাইন্যান্স কোয়েস্ট যেখানে থেমেছিল, সেখান থেকেই শুরু।</p>
+        <label class="field">
+          <span>ইমেইল</span>
+          <input type="email" name="email" placeholder="tumi@example.com" autocomplete="email" required>
+        </label>
+        <label class="field">
+          <span>পাসওয়ার্ড</span>
+          <input type="password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+        </label>
+        <p class="form-error" id="loginError" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn">কোয়েস্টে ঢুকো <span aria-hidden="true">→</span></button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden" autocomplete="on" novalidate>
+        <h2>নতুন যাত্রী? 🚀</h2>
+        <p class="form-lead">মাত্র ৩০ সেকেন্ডে অ্যাকাউন্ট খুলে প্রথম মিশন শুরু করো।</p>
+        <label class="field">
+          <span>তোমার নাম</span>
+          <input type="text" name="name" placeholder="যেমন: রাফি আহমেদ" maxlength="40" autocomplete="name" required>
+        </label>
+        <label class="field">
+          <span>ইমেইল</span>
+          <input type="email" name="email" placeholder="tumi@example.com" autocomplete="email" required>
+        </label>
+        <label class="field">
+          <span>পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></span>
+          <input type="password" name="password" placeholder="একটা শক্ত পাসওয়ার্ড" autocomplete="new-password" minlength="6" required>
+        </label>
+        <p class="form-error" id="registerError" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block" id="registerBtn">অ্যাকাউন্ট খুলো ✨</button>
+      </form>
+
+      <p class="auth-foot">তোমার তথ্য শুধু তোমার অ্যাকাউন্টে থাকে। আমরা কারো সাথে শেয়ার করি না।</p>
+    </div>
+  </div>
+
+  <!-- ============================ APP VIEW ============================ -->
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="32" height="32"><path d="M32 6 56 32 32 58 8 32Z" fill="none" stroke="url(#bm2)" stroke-width="3"/><path d="M32 19 43 32 32 45 21 32Z" fill="url(#bm2)"/><defs><linearGradient id="bm2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9ff3f"/><stop offset="1" stop-color="#4fe7ff"/></linearGradient></defs></svg>
+        </span>
+        <span class="brand-word">FIN<span>QUEST</span></span>
+      </div>
+
+      <nav class="side-nav" aria-label="প্রধান মেনু">
+        <button type="button" class="nav-item active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg>
+          <span>ড্যাশবোর্ড</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="expenses">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 0 5H6a2.5 2.5 0 0 1-2.5-2.5Zm10 9a2.5 2.5 0 0 1 2.5-2.5h4.5v5H16a2.5 2.5 0 0 1-2.5-2.5ZM3.5 7.5V16A3 3 0 0 0 6.5 19h4"/></svg>
+          <span>আয় ও খরচ</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="goals">
+          <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+          <span>সঞ্চয় ও লক্ষ্য</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="debts">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M7 11 12 6l5 5M7 17l5-5 5 5"/></svg>
+          <span>ধার-দেনা</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="year">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M5 20V11M12 20V4m7 16v-6"/></svg>
+          <span>বছরের হিসাব</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <div class="side-tip">
+          <b>টাকা টিপস</b>
+          <p id="sideTip">আয়ের ২০% সঞ্চয় — এটাই সোনালি নিয়ম।</p>
+        </div>
+        <button type="button" class="nav-item side-logout" data-action="logout">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+          <span>লগআউট</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="top-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="28" height="28"><path d="M32 6 56 32 32 58 8 32Z" fill="none" stroke="url(#bm3)" stroke-width="3"/><path d="M32 19 43 32 32 45 21 32Z" fill="url(#bm3)"/><defs><linearGradient id="bm3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9ff3f"/><stop offset="1" stop-color="#4fe7ff"/></linearGradient></defs></svg>
+          </span>
+          <span class="brand-word">FIN<span>QUEST</span></span>
+        </div>
+
+        <div class="top-controls">
+          <label class="month-pick" title="মাস বাছো">
+            <svg viewBox="0 0 24 24" class="ico"><rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/></svg>
+            <input type="month" id="monthPicker" aria-label="মাস বাছো">
+          </label>
+          <span class="chip chip-streak" id="streakChip" title="টানা দিন হিসাব রাখার স্ট্রিক">🔥 <b>0</b></span>
+          <button type="button" class="avatar-btn" id="profileBtn" title="প্রোফাইল">
+            <span id="avatarInitial">F</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Dashboard -->
+        <section class="tab-panel active" data-panel="dashboard">
+          <div class="panel-intro">
+            <div>
+              <p class="eyebrow" id="dashDate"></p>
+              <h1 class="page-title" id="greeting">স্বাগতম!</h1>
+            </div>
+          </div>
+          <div id="announceBar"></div>
+          <div id="dashHero"></div>
+          <div id="dashStats" class="stats-grid"></div>
+          <div class="dash-grid">
+            <div class="card" id="monthStory"></div>
+            <div class="card" id="missionsCard"></div>
+          </div>
+          <div class="dash-grid">
+            <div class="card" id="recentCard"></div>
+            <div class="card" id="goalsPreview"></div>
+          </div>
+        </section>
+
+        <!-- Expenses & income -->
+        <section class="tab-panel" data-panel="expenses">
+          <div class="panel-intro">
+            <div>
+              <p class="eyebrow">মানি ফ্লো</p>
+              <h1 class="page-title">আয় ও খরচ</h1>
+              <p class="panel-sub" id="expMonthLabel"></p>
+            </div>
+          </div>
+          <div class="two-col">
+            <form id="incomeForm" class="card form-card" novalidate>
+              <div class="card-head">
+                <h3><span class="dot lime"></span> এই মাসের আয়</h3>
+                <span class="xp-tag" id="incomeXpTag">+10 XP</span>
+              </div>
+              <p class="form-hint">মাসে একবার আয় বসাও — পরে বদলালে আপডেট হবে।</p>
+              <div class="input-money">
+                <span>৳</span>
+                <input type="number" name="amount" id="incomeAmount" inputmode="decimal" min="0" step="1" placeholder="0" required>
+              </div>
+              <label class="field">
+                <span>নোট <small>(ঐচ্ছিক)</small></span>
+                <input type="text" name="note" id="incomeNote" maxlength="80" placeholder="যেমন: বেতন, টিউশন, ফ্রিল্যান্স">
+              </label>
+              <button type="submit" class="btn btn-primary btn-block">আয় সেভ করো</button>
+            </form>
+
+            <form id="expenseForm" class="card form-card" novalidate>
+              <div class="card-head">
+                <h3><span class="dot coral"></span> নতুন খরচ</h3>
+                <span class="xp-tag">+5 XP</span>
+              </div>
+              <div class="input-money">
+                <span>৳</span>
+                <input type="number" name="amount" id="expenseAmount" inputmode="decimal" min="1" step="0.01" placeholder="0" required>
+              </div>
+              <div class="field">
+                <span>ক্যাটাগরি</span>
+                <div class="cat-chips" id="catChips" role="radiogroup" aria-label="খরচের ক্যাটাগরি"></div>
+                <input type="hidden" name="category" id="expenseCategory" value="খাবার">
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span>তারিখ</span>
+                  <input type="date" name="date" id="expenseDate">
+                </label>
+                <label class="field">
+                  <span>নোট <small>(ঐচ্ছিক)</small></span>
+                  <input type="text" name="note" id="expenseNote" maxlength="80" placeholder="যেমন: দুপুরের খাবার">
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">খরচ যোগ করো</button>
+            </form>
+          </div>
+          <div class="card" id="expenseListCard"></div>
+        </section>
+
+        <!-- Goals & savings -->
+        <section class="tab-panel" data-panel="goals">
+          <div class="panel-intro">
+            <div>
+              <p class="eyebrow">স্বপ্নের মানচিত্র</p>
+              <h1 class="page-title">সঞ্চয় ও লক্ষ্য</h1>
+              <p class="panel-sub">প্রতিটি জমা তোমাকে স্বপ্নের এক ধাপ কাছে নেয়।</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-action="open-goal-form">＋ নতুন লক্ষ্য</button>
+          </div>
+          <div id="goalsSummary"></div>
+          <div id="goalsGrid" class="goals-grid"></div>
+          <div class="two-col" id="savingsLower">
+            <form id="savingForm" class="card form-card" novalidate>
+              <div class="card-head">
+                <h3><span class="dot mint"></span> সাধারণ সঞ্চয়</h3>
+                <span class="xp-tag">+১ XP / ১০০৳</span>
+              </div>
+              <p class="form-hint">কোনো নির্দিষ্ট লক্ষ্য ছাড়া টাকা জমাতে চাইলে এখানে রাখো।</p>
+              <div class="seg" id="savingTypeSeg" role="group" aria-label="জমা বা তোলা">
+                <button type="button" class="seg-btn active" data-saving-type="deposit">জমা</button>
+                <button type="button" class="seg-btn" data-saving-type="withdraw">তোলা</button>
+              </div>
+              <input type="hidden" id="savingType" value="deposit">
+              <div class="input-money">
+                <span>৳</span>
+                <input type="number" name="amount" id="savingAmount" inputmode="decimal" min="1" step="0.01" placeholder="0" required>
+              </div>
+              <label class="field">
+                <span>নোট <small>(ঐচ্ছিক)</small></span>
+                <input type="text" name="note" id="savingNote" maxlength="80" placeholder="যেমন: এই মাসের বাঁচানো টাকা">
+              </label>
+              <button type="submit" class="btn btn-primary btn-block">সঞ্চয়ে যোগ করো</button>
+            </form>
+            <div class="card" id="savingsHistory"></div>
+          </div>
+        </section>
+
+        <!-- Debts -->
+        <section class="tab-panel" data-panel="debts">
+          <div class="panel-intro">
+            <div>
+              <p class="eyebrow">সম্পর্কের হিসাব</p>
+              <h1 class="page-title">ধার-দেনা</h1>
+              <p class="panel-sub">কে পাবে, কে দেবে — সব পরিষ্কার রাখো, বন্ধুত্বও ভালো থাকবে।</p>
+            </div>
+          </div>
+          <div id="debtsSummary"></div>
+          <div class="two-col">
+            <form id="debtForm" class="card form-card" novalidate>
+              <div class="card-head">
+                <h3><span class="dot amber"></span> নতুন এন্ট্রি</h3>
+                <span class="xp-tag">+10 XP</span>
+              </div>
+              <div class="field">
+                <span>ধরন</span>
+                <div class="seg" id="debtTypeSeg" role="group" aria-label="ধারের ধরন">
+                  <button type="button" class="seg-btn active" data-debt-type="lent">আমি ধার দিয়েছি</button>
+                  <button type="button" class="seg-btn" data-debt-type="borrowed">আমি ধার নিয়েছি</button>
+                </div>
+                <input type="hidden" id="debtType" value="lent">
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span>নাম</span>
+                  <input type="text" name="person" id="debtPerson" maxlength="50" placeholder="যেমন: রাকিব" required>
+                </label>
+                <label class="field">
+                  <span>টাকার পরিমাণ</span>
+                  <input type="number" name="amount" id="debtAmount" inputmode="decimal" min="1" step="0.01" placeholder="0" required>
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span>ফেরতের তারিখ <small>(ঐচ্ছিক)</small></span>
+                  <input type="date" name="dueDate" id="debtDue">
+                </label>
+                <label class="field">
+                  <span>নোট</span>
+                  <input type="text" name="note" id="debtNote" maxlength="80" placeholder="যেমন: জরুরি কাজে">
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">এন্ট্রি সেভ করো</button>
+            </form>
+            <div class="card" id="debtsListCard"></div>
+          </div>
+        </section>
+
+        <!-- Year view -->
+        <section class="tab-panel" data-panel="year">
+          <div class="panel-intro">
+            <div>
+              <p class="eyebrow">বার্ষিক রিপোর্ট</p>
+              <h1 class="page-title">বছরের হিসাব</h1>
+              <p class="panel-sub" id="yearSub"></p>
+            </div>
+            <label class="month-pick year-pick" title="বছর বাছো">
+              <svg viewBox="0 0 24 24" class="ico"><path d="M4 10h16M7 5h10a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a3 3 0 0 1 3-3Z"/></svg>
+              <select id="yearPicker" aria-label="বছর বাছো"></select>
+            </label>
+          </div>
+          <div id="yearView"></div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="মোবাইল মেনু">
+      <button type="button" class="bn-item active" data-tab="dashboard">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg>
+        <span>হোম</span>
+      </button>
+      <button type="button" class="bn-item" data-tab="expenses">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 0 5H6a2.5 2.5 0 0 1-2.5-2.5Zm10 9a2.5 2.5 0 0 1 2.5-2.5h4.5v5H16a2.5 2.5 0 0 1-2.5-2.5ZM3.5 7.5V16A3 3 0 0 0 6.5 19h4"/></svg>
+        <span>খরচ</span>
+      </button>
+      <button type="button" class="bn-item" data-tab="goals">
+        <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+        <span>লক্ষ্য</span>
+      </button>
+      <button type="button" class="bn-item" data-tab="debts">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M7 11 12 6l5 5M7 17l5-5 5 5"/></svg>
+        <span>ধার</span>
+      </button>
+      <button type="button" class="bn-item" data-tab="year">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M5 20V11M12 20V4m7 16v-6"/></svg>
+        <span>বছর</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- level up overlay -->
+  <div id="levelUp" class="levelup hidden" aria-live="polite">
+    <canvas id="confettiCanvas"></canvas>
+    <div class="levelup-inner">
+      <p class="eyebrow">লেভেল আপ</p>
+      <div class="levelup-num" id="levelUpNum">2</div>
+      <h2 id="levelUpTitle">দুর্দান্ত!</h2>
+      <p id="levelUpText">তোমার ফাইন্যান্স যাত্রা আরও এক ধাপ এগোলো।</p>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+  <script src="/app.js?v=3"></script>
+</body>
+</html>

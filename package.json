@@ -1,0 +1,12 @@
+{
+  "name": "finquest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FINQUEST — gamified personal finance app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build:pages": "node scripts/build-pages.js",
+    "deploy:pages": "node scripts/build-pages.js && wrangler pages deploy dist --project-name finquest --branch main"
+  }
+}

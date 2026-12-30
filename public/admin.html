@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060911">
+  <meta name="robots" content="noindex, nofollow">
+  <title>FINQUEST Vault</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23060911'/%3E%3Cpath d='M32 10 52 32 32 54 12 32Z' fill='none' stroke='%23ffc857' stroke-width='4'/%3E%3Crect x='25' y='28' width='14' height='11' rx='3' fill='%23ffc857'/%3E%3Cpath d='M28 28v-4a4 4 0 0 1 8 0v4' fill='none' stroke='%23ffc857' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css?v=3">
+</head>
+<body>
+  <div class="v-bg" aria-hidden="true"></div>
+
+  <!-- login gate -->
+  <div id="vaultLogin" class="v-login hidden">
+    <form id="vaultForm" class="v-login-card" novalidate>
+      <div class="v-lock" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="52" height="52"><path d="M32 5 57 32 32 59 7 32Z" fill="none" stroke="url(#vg)" stroke-width="2.5"/><rect x="22" y="28" width="20" height="15" rx="4" fill="none" stroke="#ffc857" stroke-width="3"/><path d="M26 28v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#ffc857" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="35.5" r="2.4" fill="#ffc857"/><defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc857"/><stop offset="1" stop-color="#4fe7ff"/></linearGradient></defs></svg>
+      </div>
+      <p class="v-eyebrow">FINQUEST · RESTRICTED</p>
+      <h1>ভল্টে প্রবেশ</h1>
+      <p class="v-lead">এটি অ্যাডমিন কন্ট্রোল রুম। শুধু গোপন কোড জানা ব্যক্তি ঢুকতে পারবেন।</p>
+      <label class="v-field">
+        <span>গোপন কোড</span>
+        <input type="password" id="vaultKey" placeholder="••••••••••••" autocomplete="current-password" required>
+      </label>
+      <p class="v-error" id="vaultError" role="alert"></p>
+      <button type="submit" class="v-btn v-btn-gold" id="vaultBtn">আনলক করো 🔓</button>
+    </form>
+  </div>
+
+  <!-- admin app -->
+  <div id="vaultApp" class="v-app hidden">
+    <header class="v-head">
+      <div class="v-brand">
+        <span class="v-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="26" height="26"><path d="M32 6 54 32 32 58 10 32Z" fill="none" stroke="#ffc857" stroke-width="3"/><rect x="25.5" y="29" width="13" height="10" rx="3" fill="#ffc857"/><path d="M28.5 29v-3.5a3.5 3.5 0 0 1 7 0V29" fill="none" stroke="#ffc857" stroke-width="2.4"/></svg>
+        </span>
+        <span class="v-brand-word">FINQUEST <b>VAULT</b></span>
+      </div>
+      <div class="v-head-right">
+        <span class="v-badge">🔒 সিকিউর সেশন</span>
+        <button type="button" class="v-btn v-btn-ghost v-btn-sm" id="vaultLogout">লগআউট</button>
+      </div>
+    </header>
+
+    <main class="v-main">
+      <div class="v-intro">
+        <p class="v-eyebrow">কন্ট্রোল রুম</p>
+        <h1>পুরো খেলার হিসেবে এক নজর</h1>
+        <p class="v-lead">সব ইউজারের আয়, খরচ, সঞ্চয় ও লক্ষ্য এখান থেকে দেখো। যেকোনো তথ্য মুছলে তা স্থায়ীভাবে হারাবে — সাবধানে।</p>
+      </div>
+
+      <div id="vStats" class="v-stats"></div>
+
+      <section class="v-card">
+        <div class="v-card-head">
+          <h2><span class="v-dot gold"></span> ইউজার তালিকা</h2>
+          <div class="v-search">
+            <svg viewBox="0 0 24 24" class="v-ico"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="vSearch" placeholder="নাম বা ইমেইল খোঁজো…" aria-label="ইউজার খোঁজো">
+          </div>
+        </div>
+        <div id="vUsers"></div>
+      </section>
+
+      <section class="v-card v-announce-card">
+        <div class="v-card-head">
+          <h2><span class="v-dot cyan"></span> সব ইউজারের জন্য ঘোষণা</h2>
+          <span class="v-pill" id="vAnnState">বন্ধ</span>
+        </div>
+        <p class="v-lead" style="margin-bottom:12px">ঘোষণা চালু করলে সব ইউজারের ড্যাশবোর্ডের উপরে এটি দেখা যাবে।</p>
+        <form id="vAnnForm" class="v-ann-form" novalidate>
+          <textarea id="vAnnText" rows="2" maxlength="240" placeholder="যেমন: এই সপ্তাহে সঞ্চয় মিশন সম্পন্ন করলে ডাবল XP!"></textarea>
+          <div class="v-ann-row">
+            <label class="v-check"><input type="checkbox" id="vAnnActive"> <span>ঘোষণা চালু রাখো</span></label>
+            <button type="submit" class="v-btn v-btn-gold v-btn-sm" id="vAnnSave">ঘোষণা সেভ করো</button>
+          </div>
+        </form>
+      </section>
+
+      <p class="v-foot">FINQUEST Vault · শুধু অনুমোদিত অ্যাডমিনের জন্য · সব কার্যক্রম সার্ভারে সংরক্ষিত</p>
+    </main>
+  </div>
+
+  <div id="vModalRoot"></div>
+  <div id="vToastRoot" class="v-toast-root" aria-live="polite"></div>
+  <script src="/admin.js?v=3"></script>
+</body>
+</html>
