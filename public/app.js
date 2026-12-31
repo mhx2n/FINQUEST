@@ -148,9 +148,21 @@
     'প্রতি মাসের শুরুতে বাজেট, শেষে হিসাব মিলাও।',
     'জরুরি তহবিলে অন্তত ৩ মাসের খরচ রাখো।',
   ];
-  const LEVEL_TITLES = ['নবীন যাত্রী', 'সঞ্চয়ী স্কাউট', 'বাজেট নাইট', 'বিনিয়োগ রেঞ্জার', 'টাকার জাদুকর', 'ফাইন্যান্স লেজেন্ড'];
+  const LEVEL_TITLES = ['নবীন যাত্রী', 'সঞ্চয়ী স্কাউট', 'বাজেট নাইট', 'হিসাব রক্ষক', 'বিনিয়োগ রেঞ্জার', 'টাকার জাদুকর', 'সঞ্চয় সম্রাট', 'ফাইন্যান্স গুরু', 'অর্থনীতির ওস্তাদ', 'ফাইন্যান্স লেজেন্ড'];
+  const LEVELS = [
+    { lv: 1, title: 'নবীন যাত্রী', perk: 'অ্যাকাউন্ট, XP আর স্ট্রিক ট্র্যাকিং শুরু' },
+    { lv: 2, title: 'সঞ্চয়ী স্কাউট', perk: 'প্রতিদিনের খরচ ও সাপ্তাহিক রিপোর্টে অভ্যস্ত হও' },
+    { lv: 3, title: 'বাজেট নাইট', perk: 'মাসের চেক-ইন আর মিশন পুরোপুরি ব্যবহার করো' },
+    { lv: 4, title: 'হিসাব রক্ষক', perk: 'বছরের হিসাব আর খরচের বিভাজন বিশ্লেষণ করো' },
+    { lv: 5, title: 'বিনিয়োগ রেঞ্জার', perk: 'একাধিক লক্ষ্য আর ধার-দেনার পূর্ণ হিসাব রাখো' },
+    { lv: 6, title: 'টাকার জাদুকর', perk: 'গ্রুপ কালেকশন ও র‍্যাঙ্কিংয়ে এগিয়ে থাকো' },
+    { lv: 7, title: 'সঞ্চয় সম্রাট', perk: 'টানা স্ট্রিক আর সবুজ অ্যাক্টিভিটি ম্যাপে রাজত্ব' },
+    { lv: 8, title: 'ফাইন্যান্স গুরু', perk: 'আয়ের ২০%+ নিয়ম ধরে রেখে অভ্যাস গড়ো' },
+    { lv: 9, title: 'অর্থনীতির ওস্তাদ', perk: 'সব মিশন সম্পন্ন করে মাস শেষ করো' },
+    { lv: 10, title: 'ফাইন্যান্স লেজেন্ড', perk: 'সর্বোচ্চ স্তর — সবার জন্য আদর্শ' },
+  ];
   const XP_PER_LEVEL = 250;
-  const levelTitle = (lv) => (lv <= 1 ? LEVEL_TITLES[0] : lv <= 3 ? LEVEL_TITLES[1] : lv <= 5 ? LEVEL_TITLES[2] : lv <= 8 ? LEVEL_TITLES[3] : lv <= 12 ? LEVEL_TITLES[4] : LEVEL_TITLES[5]);
+  const levelTitle = (lv) => LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.max(0, (Number(lv) || 1) - 1))];
 
   /* ---------------- app state ---------------- */
   const state = {
@@ -454,14 +466,20 @@
     state.loadedMonth = '';
     renderAll();
     if (window.FQ && window.FQ.enterHooks) window.FQ.enterHooks.forEach((fn) => { try { fn(fresh); } catch (e) { console.error(e); } });
+    applyTabUI(state.tab);
     window.scrollTo({ top: 0 });
+  }
+
+  function applyTabUI(tab) {
+    $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.dataset.panel === tab));
+    $$('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   }
 
   function setTab(tab) {
     if (!['dashboard', 'expenses', 'goals', 'debts', 'groups', 'rank', 'year'].includes(tab)) return;
     state.tab = tab;
-    $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.dataset.panel === tab));
-    $$('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    saveNav();
+    applyTabUI(tab);
     renderAll();
     if (window.FQ && window.FQ.tabHooks && window.FQ.tabHooks[tab]) window.FQ.tabHooks[tab].forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
@@ -470,6 +488,7 @@
   function setMonth(month) {
     if (!/^\d{4}-\d{2}$/.test(month || '')) return;
     state.month = month;
+    saveNav();
     renderAll();
   }
 
@@ -502,8 +521,22 @@
      ================================================================ */
   const sum = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0);
   const u = () => state.user;
-  const incomeOf = (m) => { const i = u().incomes.find((x) => x.month === m); return i ? i.amount : 0; };
+  const incomeEntries = (m) => u().incomes.filter((x) => x.month === m);
+  const incomeOf = (m) => round2(incomeEntries(m).reduce((s, x) => s + (Number(x.amount) || 0), 0));
   const incomeEntry = (m) => u().incomes.find((x) => x.month === m) || null;
+  const NAV_KEY = 'fq_nav_v1';
+  function saveNav() {
+    try { localStorage.setItem(NAV_KEY, JSON.stringify({ tab: state.tab, month: state.month, year: state.year })); } catch (_) { /* ignore */ }
+  }
+  function loadNav() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NAV_KEY) || 'null');
+      if (!saved) return;
+      if (['dashboard', 'expenses', 'goals', 'debts', 'groups', 'rank', 'year'].includes(saved.tab)) state.tab = saved.tab;
+      if (/^\d{4}-\d{2}$/.test(saved.month || '')) state.month = saved.month;
+      if (Number.isFinite(Number(saved.year))) state.year = Number(saved.year);
+    } catch (_) { /* ignore */ }
+  }
   const expensesOf = (m) => u().expenses.filter((e) => e.month === m);
   const savingsOf = (m) => u().savings.filter((s) => s.month === m);
   const netOf = (list) => round2(sum(list, (s) => (s.type === 'withdraw' ? -s.amount : s.amount)));
@@ -640,21 +673,22 @@
           <div class="hero-chips">
             <span class="chip chip-lime">🎯 মিশন <b>${pl(doneCount)}/${pl(missions.length)}</b></span>
             <span class="chip">📅 ${esc(monthLabel(m))}</span>
+            <button type="button" class="chip chip-btn" data-action="open-levels">${ico('trophy')} লেভেল গাইড</button>
           </div>
         </div>
       </div>`;
 
     const cards = [
-      { label: 'এ মাসের আয়', value: ms.income, icon: '💰', tone: 'mint', meta: incomeEntry(m)?.note ? esc(incomeEntry(m).note) : esc(monthLabel(m)) },
-      { label: 'এ মাসের খরচ', value: ms.expense, icon: '🧾', tone: 'coral', meta: ms.income > 0 ? `আয়ের ${pl(Math.round((ms.expense / ms.income) * 100))}%` : `${pl(ms.expList.length)}টি খরচ` },
-      { label: 'হাতে আছে', value: Math.max(0, ms.remaining), icon: '👛', tone: 'lime', meta: ms.remaining < 0 ? 'খরচ আয় ছাড়িয়ে গেছে!' : 'আয় − খরচ − সঞ্চয়' },
-      { label: 'মোট সঞ্চয়', value: savingBalance(), icon: '🐖', tone: 'cyan', meta: `এ মাসে ${fmtMoney(ms.deposits)} জমা` },
-      { label: 'পাবে', value: debtRemainSum('lent'), icon: '🤝', tone: 'violet', meta: `${pl(debtsOf('lent').length)}টি ধারের হিসাব` },
-      { label: 'দিতে হবে', value: debtRemainSum('borrowed'), icon: '📌', tone: 'amber', meta: `${pl(debtsOf('borrowed').length)}টি ধারের হিসাব` },
+      { label: 'এ মাসের আয়', value: ms.income, icon: 'coins', tone: 'mint', meta: incomeEntries(m).length ? `${pl(incomeEntries(m).length)}টি উৎস থেকে` : esc(monthLabel(m)) },
+      { label: 'এ মাসের খরচ', value: ms.expense, icon: 'receipt', tone: 'coral', meta: ms.income > 0 ? `আয়ের ${pl(Math.round((ms.expense / ms.income) * 100))}%` : `${pl(ms.expList.length)}টি খরচ` },
+      { label: 'হাতে আছে', value: Math.max(0, ms.remaining), icon: 'wallet', tone: 'lime', meta: ms.remaining < 0 ? 'খরচ আয় ছাড়িয়ে গেছে!' : 'আয় − খরচ − সঞ্চয়' },
+      { label: 'মোট সঞ্চয়', value: savingBalance(), icon: 'piggy', tone: 'cyan', meta: `এ মাসে ${fmtMoney(ms.deposits)} জমা` },
+      { label: 'পাবে', value: debtRemainSum('lent'), icon: 'handshake', tone: 'violet', meta: `${pl(debtsOf('lent').length)}টি ধারের হিসাব` },
+      { label: 'দিতে হবে', value: debtRemainSum('borrowed'), icon: 'pin', tone: 'amber', meta: `${pl(debtsOf('borrowed').length)}টি ধারের হিসাব` },
     ];
     $('#dashStats').innerHTML = cards.map((c, i) => `
       <div class="stat-card tone-${c.tone}" style="animation-delay:${i * 45}ms">
-        <div class="stat-top"><span class="stat-ico">${c.icon}</span><span class="stat-label">${c.label}</span></div>
+        <div class="stat-top"><span class="stat-ico">${ico(c.icon)}</span><span class="stat-label">${c.label}</span></div>
         <div class="stat-value" data-cu="${c.value}">${fmtMoney(c.value)}</div>
         <div class="stat-meta">${c.meta}</div>
       </div>`).join('');
@@ -708,12 +742,12 @@
 
     // recent transactions
     const tx = [];
-    ms.expList.forEach((e) => tx.push({ at: e.createdAt || e.date, icon: CAT[e.category]?.icon || '✨', tone: CAT[e.category]?.tone || '', title: e.note || e.category, sub: `${e.category} · ${dateLabel(e.date)}`, amt: -e.amount, cls: 'minus' }));
+    ms.expList.forEach((e) => tx.push({ at: e.createdAt || e.date, icon: CAT[e.category]?.icon || 'sparkles', tone: CAT[e.category]?.tone || '', title: e.note || e.category, sub: `${e.category} · ${dateLabel(e.date)}`, amt: -e.amount, cls: 'minus' }));
     u().savings.forEach((s) => {
       const goal = s.goalId ? u().goals.find((g) => g.id === s.goalId) : null;
-      tx.push({ at: s.createdAt, icon: s.type === 'deposit' ? '🐖' : '💸', tone: 'save', title: s.note || (goal ? goal.title : 'সাধারণ সঞ্চয়'), sub: `${s.type === 'deposit' ? 'সঞ্চয়ে জমা' : 'সঞ্চয় থেকে তোলা'} · ${dateLabel((s.createdAt || '').slice(0, 10)) || monthLabel(s.month)}`, amt: s.type === 'deposit' ? -s.amount : s.amount, cls: s.type === 'deposit' ? 'neutral' : 'plus' });
+      tx.push({ at: s.createdAt, icon: s.type === 'deposit' ? 'piggy' : 'send', tone: 'save', title: s.note || (goal ? goal.title : 'সাধারণ সঞ্চয়'), sub: `${s.type === 'deposit' ? 'সঞ্চয়ে জমা' : 'সঞ্চয় থেকে তোলা'} · ${dateLabel(tsToDhakaDate(s.createdAt)) || monthLabel(s.month)}`, amt: s.type === 'deposit' ? -s.amount : s.amount, cls: s.type === 'deposit' ? 'neutral' : 'plus' });
     });
-    u().incomes.forEach((i) => tx.push({ at: i.updatedAt || i.createdAt, icon: '💰', tone: 'income', title: i.note || 'আয়', sub: `আয় · ${monthLabel(i.month)}`, amt: i.amount, cls: 'plus' }));
+    u().incomes.forEach((i) => tx.push({ at: i.createdAt, icon: 'coins', tone: 'income', title: i.source || i.note || 'আয়', sub: `${i.method ? esc(i.method) + ' · ' : ''}${dateLabel(i.date || (i.month + '-01')) || monthLabel(i.month)}`, amt: i.amount, cls: 'plus' }));
     tx.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
     const recent = tx.slice(0, 6);
     $('#recentCard').innerHTML = `
@@ -723,11 +757,11 @@
       </div>
       ${recent.length ? `<div class="tx-list">${recent.map((t) => `
         <div class="tx-row">
-          <span class="tx-ico tone-${t.tone}">${t.icon}</span>
+          <span class="tx-ico tone-${t.tone}">${ico(t.icon)}</span>
           <div class="tx-main"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></div>
           <span class="tx-amt ${t.cls}">${t.amt < 0 ? '−' : '+'}${fmtMoney(Math.abs(t.amt))}</span>
         </div>`).join('')}</div>`
-        : `<div class="empty"><span class="empty-ico">🧾</span><b>এখনো কোনো লেনদেন নেই</b><small>প্রথম খরচ যোগ করলেই এখানে দেখা যাবে।</small><button type="button" class="btn btn-soft" data-tab="expenses">খরচ যোগ করো</button></div>`}`;
+        : `<div class="empty"><span class="empty-ico">${ico('receipt')}</span><b>এখনো কোনো লেনদেন নেই</b><small>প্রথম খরচ যোগ করলেই এখানে দেখা যাবে।</small><button type="button" class="btn btn-soft" data-tab="expenses">খরচ যোগ করো</button></div>`}`;
 
     // goals preview
     const goals = u().goals.slice().sort((a, b) => (b.saved / Math.max(1, b.target)) - (a.saved / Math.max(1, a.target))).slice(0, 3);
@@ -739,12 +773,12 @@
       ${goals.length ? `<div class="mini-goals">${goals.map((g) => {
         const p = Math.min(100, Math.round((g.saved / Math.max(1, g.target)) * 100));
         return `<div class="mini-goal">
-          <span class="goal-emoji" style="border-color:${esc(g.color)}55;background:${esc(g.color)}18">${esc(g.icon)}</span>
+          <span class="goal-emoji" style="border-color:${esc(g.color)}55;background:${esc(g.color)}18"><span class="goal-svg">${goalIcon(g)}</span></span>
           <div class="mini-goal-info"><b>${esc(g.title)}</b><small>${fmtMoney(g.saved)} / ${fmtMoney(g.target)}</small><div class="mini-bar"><i style="width:${p}%;background:linear-gradient(90deg,${esc(g.color)},#4fe7ff)"></i></div></div>
           <span class="pct">${pl(p)}%</span>
         </div>`;
       }).join('')}</div>`
-        : `<div class="empty"><span class="empty-ico">🎯</span><b>প্রথম স্বপ্নের লক্ষ্য বসাও</b><small>নতুন ফোন, ঘুরতে যাওয়া বা জরুরি তহবিল — যেকোনো কিছু।</small><button type="button" class="btn btn-soft" data-action="open-goal-form">＋ নতুন লক্ষ্য</button></div>`}`;
+        : `<div class="empty"><span class="empty-ico">${ico('target')}</span><b>প্রথম স্বপ্নের লক্ষ্য বসাও</b><small>নতুন ফোন, ঘুরতে যাওয়া বা জরুরি তহবিল — যেকোনো কিছু।</small><button type="button" class="btn btn-soft" data-action="open-goal-form">＋ নতুন লক্ষ্য</button></div>`}`;
 
     runCountUps($('#dashStats'));
   }
@@ -757,8 +791,9 @@
     if (lastFormMonth === state.month) return;
     lastFormMonth = state.month;
     state.expenseFilter = 'সব';
-    if (state.month === thisMonth()) $('#expenseDate').value = dateISO();
-    else $('#expenseDate').value = state.month + '-01';
+    const d = state.month === thisMonth() ? dateISO() : state.month + '-01';
+    if ($('#expenseDate')) $('#expenseDate').value = d;
+    if ($('#incomeDate')) $('#incomeDate').value = d;
   }
 
   function renderExpenses() {
@@ -767,13 +802,26 @@
     const ms = monthStats(m);
     $('#expMonthLabel').textContent = `${monthLabel(m)} · মোট খরচ ${fmtMoney(ms.expense)} · আয় ${fmtMoney(ms.income)}`;
 
-    const inc = incomeEntry(m);
-    const ia = $('#incomeAmount'), inote = $('#incomeNote');
-    if (document.activeElement !== ia) ia.value = inc ? inc.amount : '';
-    if (document.activeElement !== inote) inote.value = inc ? inc.note || '' : '';
-    $('#incomeXpTag').textContent = inc ? 'আপডেট' : '+10 XP';
+    const incs = incomeEntries(m).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    $('#incomeXpTag').textContent = incs.length ? '+৪ XP / নতুন' : '+10 XP';
+    $('#incomeListCard').innerHTML = `
+      <div class="card-head" style="flex-wrap:wrap">
+        <h3><span class="dot mint"></span> ${esc(monthLabel(m))}-এর আয়ের উৎস</h3>
+        <span class="pill lime">মোট ${fmtMoney(ms.income)} · ${pl(incs.length)}টি</span>
+      </div>
+      ${incs.length ? `<div class="tx-list">${incs.map((i) => `
+        <div class="tx-row income-row">
+          <span class="tx-ico tone-income">${ico('coins')}</span>
+          <div class="tx-main">
+            <b>${esc(i.source || i.note || 'আয়')}</b>
+            <small>${esc(dateLabel(i.date || (i.month + '-01')))}${i.method ? ' · ' + esc(i.method) : ''}${i.note ? ' · ' + esc(i.note) : ''}</small>
+          </div>
+          <span class="tx-amt plus">+${fmtMoney(i.amount)}</span>
+          <button type="button" class="icon-btn danger" data-action="del-income" data-id="${i.id}" aria-label="আয়ের এন্ট্রি মুছে ফেলো" title="মুছে ফেলো">${ico('trash')}</button>
+        </div>`).join('')}</div>`
+        : `<div class="empty"><span class="empty-ico">${ico('coins')}</span><b>${esc(monthLabel(m))}-এ এখনো কোনো আয় যোগ হয়নি</b><small>টাকা যেদিন পাবে সেদিনই উপরের ফর্মে উৎসসহ যোগ করো — মাসের মোট আয় নিজে থেকেই যোগ হবে।</small></div>`}`;
 
-    $('#catChips').innerHTML = CATEGORIES.map((c) => `<button type="button" class="cat-chip ${state.expenseCat === c ? 'active' : ''}" data-cat="${esc(c)}" role="radio" aria-checked="${state.expenseCat === c}">${CAT[c].icon} ${esc(c)}</button>`).join('');
+    $('#catChips').innerHTML = CATEGORIES.map((c) => `<button type="button" class="cat-chip ${state.expenseCat === c ? 'active' : ''}" data-cat="${esc(c)}" role="radio" aria-checked="${state.expenseCat === c}">${ico(CAT[c].icon)}<span>${esc(c)}</span></button>`).join('');
 
     const all = ms.expList.slice().sort((a, b) => (String(b.date) + String(b.createdAt)).localeCompare(String(a.date) + String(a.createdAt)));
     const present = Array.from(new Set(all.map((e) => e.category)));
@@ -788,30 +836,37 @@
       ${all.length ? `
         <div class="filter-chips">
           <button type="button" class="fchip ${state.expenseFilter === 'সব' ? 'active' : ''}" data-exp-filter="সব">সব (${pl(all.length)})</button>
-          ${present.map((c) => `<button type="button" class="fchip ${state.expenseFilter === c ? 'active' : ''}" data-exp-filter="${esc(c)}">${CAT[c]?.icon || '✨'} ${esc(c)}</button>`).join('')}
+          ${present.map((c) => `<button type="button" class="fchip ${state.expenseFilter === c ? 'active' : ''}" data-exp-filter="${esc(c)}">${ico(CAT[c]?.icon || 'sparkles')} ${esc(c)}</button>`).join('')}
         </div>
         <div class="tx-list">${filtered.map((e) => `
           <div class="tx-row">
-            <span class="tx-ico tone-${CAT[e.category]?.tone || ''}">${CAT[e.category]?.icon || '✨'}</span>
+            <span class="tx-ico tone-${CAT[e.category]?.tone || ''}">${ico(CAT[e.category]?.icon || 'sparkles')}</span>
             <div class="tx-main"><b>${esc(e.note || e.category)}</b><small>${esc(e.category)} · ${esc(dateLabel(e.date))}</small></div>
             <span class="tx-amt minus">−${fmtMoney(e.amount)}</span>
             <button type="button" class="icon-btn danger" data-action="del-expense" data-id="${e.id}" aria-label="খরচ মুছে ফেলো" title="মুছে ফেলো">
               <svg viewBox="0 0 24 24" class="ico" style="width:17px;height:17px"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>
             </button>
           </div>`).join('')}</div>`
-        : `<div class="empty"><span class="empty-ico">🪄</span><b>${esc(monthLabel(m))}-এ এখনো কোনো খরচ নেই</b><small>উপরের ফর্ম দিয়ে প্রথম খরচ যোগ করো। প্রতিটি এন্ট্রিতে পাবে +৫ XP।</small></div>`}`;
+        : `<div class="empty"><span class="empty-ico">${ico('receipt')}</span><b>${esc(monthLabel(m))}-এ এখনো কোনো খরচ নেই</b><small>উপরের ফর্ম দিয়ে প্রথম খরচ যোগ করো। প্রতিটি এন্ট্রিতে পাবে +৫ XP।</small></div>`}`;
   }
 
   function bindForms() {
-    // income
+    // income (each entry = one time money came in)
     $('#incomeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const amountRaw = $('#incomeAmount').value.trim();
       const amount = Number(amountRaw);
-      if (amountRaw === '' || !Number.isFinite(amount) || amount < 0) { toast('সঠিক আয়ের পরিমাণ লেখো।', 'error'); $('#incomeAmount').focus(); return; }
+      if (amountRaw === '' || !Number.isFinite(amount) || amount <= 0) { toast('সঠিক আয়ের পরিমাণ লেখো।', 'error'); $('#incomeAmount').focus(); return; }
+      const source = $('#incomeSource').value.trim();
+      if (source.length < 2) { toast('টাকা কোথা থেকে বা কার কাছ থেকে এলো, লেখো।', 'error'); $('#incomeSource').focus(); return; }
+      const date = $('#incomeDate').value || (state.month === thisMonth() ? dateISO() : state.month + '-01');
       const btn = e.submitter || $('#incomeForm button[type=submit]');
-      const res = await mutate('/api/income', { body: { month: state.month, amount, note: $('#incomeNote').value.trim() }, btn, success: 'এই মাসের আয় সেভ হয়েছে!' });
-      if (res) { $('#incomeAmount').blur(); $('#incomeNote').blur(); }
+      const res = await mutate('/api/income', { body: { date, month: date.slice(0, 7), amount, source, method: $('#incomeMethod').value, note: $('#incomeNote').value.trim() }, btn, success: 'আয় যোগ হয়েছে!' });
+      if (res) {
+        if (date.slice(0, 7) !== state.month) { state.month = date.slice(0, 7); saveNav(); renderAll(); }
+        $('#incomeAmount').value = ''; $('#incomeNote').value = ''; $('#incomeSource').value = '';
+        $('#incomeAmount').focus();
+      }
     });
 
     // expense
@@ -907,7 +962,7 @@
         return `
         <div class="goal-card">
           <div class="goal-top">
-            <span class="goal-emoji" style="border-color:${esc(g.color)}55;background:${esc(g.color)}18">${esc(g.icon)}</span>
+            <span class="goal-emoji" style="border-color:${esc(g.color)}55;background:${esc(g.color)}18"><span class="goal-svg">${goalIcon(g)}</span></span>
             <div class="goal-title"><b>${esc(g.title)}</b><small>${done ? '🎉 লক্ষ্য পূরণ হয়েছে!' : esc(dl.txt)}</small></div>
             <button type="button" class="icon-btn danger" data-action="del-goal" data-id="${g.id}" aria-label="লক্ষ্য মুছে ফেলো" title="মুছে ফেলো">
               <svg viewBox="0 0 24 24" class="ico" style="width:16px;height:16px"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-12"/></svg>
@@ -1059,11 +1114,11 @@
     const avgExpense = activeMonths ? Math.round(totalExpense / activeMonths) : 0;
     const insights = [];
     if (hasAny) {
-      if (bestSaving && bestSaving.sav > 0) insights.push({ ico: '🏆', html: `সবচেয়ে বেশি সঞ্চয় <b>${esc(BN_MONTHS[bestSaving.idx])}</b> মাসে — <b>${fmtMoney(bestSaving.sav)}</b>` });
-      else insights.push({ ico: '🌱', html: 'এ বছর এখনো নিট সঞ্চয় ধনাত্মক হয়নি। ছোট করে হলেও প্রতি মাসে জমানো শুরু করো।' });
-      if (catSorted.length) insights.push({ ico: CAT[catSorted[0][0]]?.icon || '💸', html: `সবচেয়ে বেশি খরচ <b>${esc(catSorted[0][0])}</b>-এ — <b>${fmtMoney(catSorted[0][1])}</b> (${pl(Math.round((catSorted[0][1] / Math.max(1, catSum)) * 100))}%)` });
-      if (avgExpense > 0) insights.push({ ico: '📊', html: `সক্রিয় মাসগুলোতে গড় খরচ <b>${fmtMoney(avgExpense)}</b>` });
-      insights.push({ ico: saveRate >= 20 ? '🌟' : '💡', html: saveRate >= 20 ? `দুর্দান্ত! সঞ্চয়ের হার <b>${pl(saveRate)}%</b> — সোনালি ২০% ছাড়িয়ে গেছ।` : `সঞ্চয়ের হার <b>${pl(Math.max(0, saveRate))}%</b>। লক্ষ্য হোক অন্তত ২০%।` });
+      if (bestSaving && bestSaving.sav > 0) insights.push({ ico: 'trophy', html: `সবচেয়ে বেশি সঞ্চয় <b>${esc(BN_MONTHS[bestSaving.idx])}</b> মাসে — <b>${fmtMoney(bestSaving.sav)}</b>` });
+      else insights.push({ ico: 'piggy', html: 'এ বছর এখনো নিট সঞ্চয় ধনাত্মক হয়নি। ছোট করে হলেও প্রতি মাসে জমানো শুরু করো।' });
+      if (catSorted.length) insights.push({ ico: CAT[catSorted[0][0]]?.icon || 'receipt', html: `সবচেয়ে বেশি খরচ <b>${esc(catSorted[0][0])}</b>-এ — <b>${fmtMoney(catSorted[0][1])}</b> (${pl(Math.round((catSorted[0][1] / Math.max(1, catSum)) * 100))}%)` });
+      if (avgExpense > 0) insights.push({ ico: 'chart', html: `সক্রিয় মাসগুলোতে গড় খরচ <b>${fmtMoney(avgExpense)}</b>` });
+      insights.push({ ico: saveRate >= 20 ? 'sparkles' : 'chart', html: saveRate >= 20 ? `দুর্দান্ত! সঞ্চয়ের হার <b>${pl(saveRate)}%</b> — সোনালি ২০% ছাড়িয়ে গেছ।` : `সঞ্চয়ের হার <b>${pl(Math.max(0, saveRate))}%</b>। লক্ষ্য হোক অন্তত ২০%।` });
     }
 
     $('#yearView').innerHTML = `
@@ -1094,7 +1149,7 @@
             </div>
             <span class="yc-label">${esc(BN_MONTHS_SHORT[i])}</span>
           </div>`;
-        }).join('')}</div>` : `<div class="empty"><span class="empty-ico">📈</span><b>${bn(y)} সালের কোনো তথ্য নেই</b><small>এই বছরের জন্য আয় বা খরচ যোগ করলেই চার্ট তৈরি হবে।</small></div>`}
+        }).join('')}</div>` : `<div class="empty"><span class="empty-ico">${ico('chart')}</span><b>${bn(y)} সালের কোনো তথ্য নেই</b><small>এই বছরের জন্য আয় বা খরচ যোগ করলেই চার্ট তৈরি হবে।</small></div>`}
       </div>
 
       <div class="year-grid">
@@ -1105,12 +1160,12 @@
               <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" stroke="rgba(148,180,255,.1)" stroke-width="15" fill="none"/>${segments}</svg>
               <div class="donut-center"><b>${compact(catSum)}</b><small>মোট খরচ</small></div>
             </div>
-            <div class="legend">${catSorted.slice(0, 6).map(([cat, val]) => `<div class="legend-row"><i class="lg-dot" style="background:${CAT[cat]?.color || '#8e9bbb'}"></i><span>${CAT[cat]?.icon || '✨'} ${esc(cat)}</span><b>${pl(Math.round((val / Math.max(1, catSum)) * 100))}% · ${compact(val)}</b></div>`).join('')}</div>
-          </div>` : `<div class="empty"><span class="empty-ico">🍰</span><b>খরচের বিভাজন এখনো ফাঁকা</b><small>${bn(y)} সালে খরচ যোগ করলে ক্যাটাগরি অনুযায়ী ভাগ দেখাবে।</small></div>`}
+            <div class="legend">${catSorted.slice(0, 6).map(([cat, val]) => `<div class="legend-row"><i class="lg-dot" style="background:${CAT[cat]?.color || '#8e9bbb'}"></i><span>${ico(CAT[cat]?.icon || 'sparkles')} ${esc(cat)}</span><b>${pl(Math.round((val / Math.max(1, catSum)) * 100))}% · ${compact(val)}</b></div>`).join('')}</div>
+          </div>` : `<div class="empty"><span class="empty-ico">${ico('chart')}</span><b>খরচের বিভাজন এখনো ফাঁকা</b><small>${bn(y)} সালে খরচ যোগ করলে ক্যাটাগরি অনুযায়ী ভাগ দেখাবে।</small></div>`}
         </div>
         <div class="card">
           <div class="card-head"><h3><span class="dot cyan"></span> স্মার্ট অন্তর্দৃষ্টি</h3><span class="pill cyan">${bn(y)}</span></div>
-          ${insights.length ? `<div class="insight-list">${insights.map((x) => `<div class="insight"><span class="ins-ico">${x.ico}</span><span>${x.html}</span></div>`).join('')}</div>` : `<div class="empty"><span class="empty-ico">🧠</span><b>অন্তর্দৃষ্টি দরকার তথ্য</b><small>আয়, খরচ আর সঞ্চয় যোগ করলে এখানে তোমার বছরের গল্প দেখা যাবে।</small></div>`}
+          ${insights.length ? `<div class="insight-list">${insights.map((x) => `<div class="insight"><span class="ins-ico">${ico(x.ico)}</span><span>${x.html}</span></div>`).join('')}</div>` : `<div class="empty"><span class="empty-ico">${ico('sparkles')}</span><b>অন্তর্দৃষ্টি দরকার তথ্য</b><small>আয়, খরচ আর সঞ্চয় যোগ করলে এখানে তোমার বছরের গল্প দেখা যাবে।</small></div>`}
         </div>
       </div>`;
 
@@ -1252,13 +1307,18 @@
     const user = u();
     const lv = Math.floor((user.xp || 0) / XP_PER_LEVEL) + 1;
     openModal({
-      title: 'তোমার প্রোফাইল',
+      title: 'তোমার প্রোফাইল ও অ্যাকাউন্ট',
       submitLabel: 'নাম সেভ করো',
       body: `
         <div class="modal-amount-preview"><span>লেভেল ${pl(lv)} · ${esc(levelTitle(lv))}</span><b>${bn(user.xp || 0)} XP</b></div>
         <label class="field"><span>নাম</span><input type="text" name="name" maxlength="40" value="${esc(user.name)}" required></label>
         <label class="field"><span>ইমেইল</span><input type="email" value="${esc(user.email)}" disabled></label>
-        <p class="lead" style="font-size:12.5px">সদস্য হয়েছ ${esc(dateLabel((user.createdAt || '').slice(0, 10)))} · 🔥 স্ট্রিক ${pl(user.streak?.count || 0)} দিন</p>`,
+        <p class="lead" style="font-size:12.5px">সদস্য হয়েছ ${esc(dateLabel((user.createdAt || '').slice(0, 10)))} · 🔥 স্ট্রিক ${pl(user.streak?.count || 0)} দিন</p>
+        <div class="profile-actions">
+          <button type="button" class="btn btn-ghost" data-action="open-levels">${ico('trophy')} সব লেভেল দেখো</button>
+          <button type="button" class="btn btn-ghost" data-action="logout">${ico('logout')} লগআউট</button>
+          <button type="button" class="btn btn-danger" data-action="open-reset">${ico('trash')} সব তথ্য রিসেট করো</button>
+        </div>`,
       onSubmit: async (f) => {
         const name = f.elements.name.value.trim();
         if (name.length < 2) throw new Error('নাম কমপক্ষে ২ অক্ষরের হতে হবে।');
@@ -1312,6 +1372,17 @@
       if (action === 'goal-withdraw') { openGoalMoney(id, 'withdraw'); return; }
       if (action === 'pay-debt') { openPayDebt(id); return; }
 
+      if (action === 'del-income') {
+        const i = u().incomes.find((x) => x.id === id);
+        if (!i) return;
+        openConfirm({
+          title: 'আয়ের এন্ট্রি মুছে ফেলবে?',
+          text: `“${i.source || i.note || 'আয়'}” — ${fmtMoney(i.amount)} মুছে গেলে মাসের মোট আয় কমে যাবে।`,
+          label: 'হ্যাঁ, মুছে ফেলো',
+          onYes: async () => { await deleteEntry('/api/income/' + id, 'আয়ের এন্ট্রি মুছে ফেলা হয়েছে।'); },
+        });
+        return;
+      }
       if (action === 'del-expense') {
         const e = u().expenses.find((x) => x.id === id);
         if (!e) return;
@@ -1358,7 +1429,7 @@
     });
 
     $('#monthPicker').addEventListener('change', (e) => setMonth(e.target.value));
-    $('#yearPicker').addEventListener('change', (e) => { state.year = Number(e.target.value) || thisYear(); renderAll(); });
+    $('#yearPicker').addEventListener('change', (e) => { state.year = Number(e.target.value) || thisYear(); saveNav(); renderAll(); });
     $('#profileBtn').addEventListener('click', openProfile);
     $('#dashStats').addEventListener('animationend', () => {}, { once: true });
   }
@@ -1399,37 +1470,25 @@
         if (p.x < -20) p.x = w + 20; if (p.x > w + 20) p.x = -20;
         if (p.y < -20) p.y = h + 20; if (p.y > h + 20) p.y = -20;
       }
-      // link nearby particles
-      const linkDist = 130;
-      for (let i = 0; i < parts.length; i++) {
-        const a = parts[i];
-        for (let j = i + 1; j < parts.length; j++) {
-          const b = parts[j];
-          const dx = a.x - b.x, dy = a.y - b.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 < linkDist * linkDist) {
-            const alpha = (1 - Math.sqrt(d2) / linkDist) * 0.1;
-            ctx.strokeStyle = `rgba(140,190,255,${alpha})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-          }
-        }
-      }
+      // floating rounded diamonds, each with a soft halo (no scratchy lines)
       for (const p of parts) {
         const px = p.x + pointer.x * (p.ring ? 18 : 8);
         const py = p.y + pointer.y * (p.ring ? 18 : 8);
-        if (p.ring) {
-          const r = 6 + Math.sin(t / 1400 + p.ph) * 1.6;
-          ctx.strokeStyle = `rgba(${p.hue},${p.a})`;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = `rgba(${p.hue},${p.a * 0.7})`;
-          ctx.beginPath(); ctx.arc(px, py, 1.4, 0, Math.PI * 2); ctx.fill();
-        } else {
-          const twinkle = 0.75 + Math.sin(t / 900 + p.ph) * 0.25;
-          ctx.fillStyle = `rgba(${p.hue},${p.a * twinkle})`;
-          ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();
-        }
+        const pulse = 0.7 + Math.sin(t / 1500 + p.ph) * 0.3;
+        const size = (p.ring ? 7 : p.r * 2.2) * pulse;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(Math.PI / 4 + Math.sin(t / 4000 + p.ph) * 0.35);
+        ctx.fillStyle = `rgba(${p.hue},${p.a * 0.75})`;
+        const r = Math.max(1.2, size * 0.42);
+        const s = size;
+        ctx.beginPath();
+        ctx.moveTo(-s / 2 + r, -s / 2); ctx.lineTo(s / 2 - r, -s / 2); ctx.quadraticCurveTo(s / 2, -s / 2, s / 2, -s / 2 + r);
+        ctx.lineTo(s / 2, s / 2 - r); ctx.quadraticCurveTo(s / 2, s / 2, s / 2 - r, s / 2);
+        ctx.lineTo(-s / 2 + r, s / 2); ctx.quadraticCurveTo(-s / 2, s / 2, -s / 2, s / 2 - r);
+        ctx.lineTo(-s / 2, -s / 2 + r); ctx.quadraticCurveTo(-s / 2, -s / 2, -s / 2 + r, -s / 2);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
       }
       raf = visible ? requestAnimationFrame(draw) : null;
     }
@@ -1471,6 +1530,7 @@
 
     if (state.user) {
       lastFormMonth = null;
+      loadNav();
       enterApp(false);
     } else {
       showAuth();
@@ -1485,7 +1545,7 @@
     fmtMoney, compact, bn, pl, esc, dateLabel, monthLabel, BN_MONTHS, BN_MONTHS_SHORT,
     dhakaISO, dateISO, thisMonth, thisYear, dhakaHour, dhakaDayNum, tsToDhakaDate, addDays, weekStartOf, DHAKA_TZ,
     u, mutate, modalMutate, deleteEntry, openGoalMoney, openProfile, renderGoals, renderDebts, renderDashboard,
-    sum, round2, monthStats, levelTitle, XP_PER_LEVEL, reduceMotion,
+    sum, round2, monthStats, levelTitle, XP_PER_LEVEL, reduceMotion, LEVELS, incomeOf, incomeEntries, saveNav, applyTabUI, renderExpenses,
     renderers: [], tabHooks: {}, clickHooks: [], enterHooks: [], mutateHooks: [],
     onRender(fn) { this.renderers.push(fn); },
     onTab(tab, fn) { (this.tabHooks[tab] = this.tabHooks[tab] || []).push(fn); },

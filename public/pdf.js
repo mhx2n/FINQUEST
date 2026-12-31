@@ -98,7 +98,7 @@
     /* ---------- summary tiles ---------- */
     const tiles = [
       ['মোট সংগ্রহ', fmtMoney(g.collected), '#2c7a12'],
-      ['এ পিরিয়ডে আদায়', fmtMoney(g.thisPeriod), '#0a6a86'],
+      ['এই সময়ের আদায়', fmtMoney(g.thisPeriod), '#0a6a86'],
       ['সদস্য সংখ্যা', `${pl(g.members.length)} জন`, '#12203a'],
       ['বাকি আছে', `${pl(g.members.filter((m) => m.due > 0).length)} জন`, '#b45309'],
     ];
@@ -128,7 +128,7 @@
       txt('#', M + 16, y + 36, 22, 600, '#ffffff');
       txt('সদস্যের নাম', M + 72, y + 36, 22, 600, '#ffffff');
       txt('ভূমিকা', M + 400, y + 36, 22, 600, '#ffffff');
-      txt('এ পিরিয়ড', M + 590, y + 36, 22, 600, '#ffffff');
+      txt('এই সময়ের হিসাব', M + 590, y + 36, 22, 600, '#ffffff');
       txt('মোট জমা', M + 750, y + 36, 22, 600, '#ffffff');
       txt('বাকি', M + 930, y + 36, 22, 600, '#ffffff');
       y += 62;
@@ -173,7 +173,7 @@
         txt(c.name, M + 72, y + 34, 23, 600, '#12203a');
         txt(`+${fmtMoney(c.amount)}`, W - M - 20, y + 34, 24, 700, '#2c7a12', 'right');
         txt(`${dateLabel(c.date)} · ${c.method}${c.note ? ' · ' + c.note : ''}`, M + 72, y + 64, 19, 500, '#5b6b82');
-        const by = c.recordedBy !== c.userId ? `যোগ করেছেন: ${c.recordedByName}` : 'নিজের আইডি থেকে যোগ করা';
+        const by = c.recordedBy !== c.userId ? `লিখেছেন: ${c.recordedByName}` : '';
         txt(by, W - M - 20, y + 64, 18, 500, '#7a8aa0', 'right');
         line(M, y + rh, W - M, y + rh, '#e3ebdf', 1);
         y += rh;

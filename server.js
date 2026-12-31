@@ -147,7 +147,11 @@ function publicUser(user) {
     xp: user.xp || 0,
     level: levelFor(user.xp || 0),
     streak: user.streak || { count: 0, lastDay: null },
-    incomes: user.incomes || [],
+    incomes: (user.incomes || []).map((i) => Object.assign({}, i, {
+      date: i.date || (isMonth(i.month) ? i.month + '-01' : ''),
+      source: i.source || i.note || 'আয়',
+      method: i.method || '',
+    })),
     expenses: user.expenses || [],
     savings: user.savings || [],
     debts: user.debts || [],
@@ -687,29 +691,34 @@ async function apiUser(req, res, pathname) {
     return json(res, 404, { error: 'Not found' });
   }
 
-  // Income for a month (upsert)
+  // Income entry: every time money comes in, add where it came from
   if (method === 'POST' && pathname === '/api/income') {
     const body = await readBody(req);
-    const month = body.month;
-    const amount = amountOf(body.amount, { allowZero: true });
-    if (!isMonth(month)) return json(res, 400, { error: 'সঠিক মাস দাও।' });
+    const amount = amountOf(body.amount);
+    const date = isDate(body.date) && body.date ? body.date : todayDhaka();
+    const month = isMonth(body.month) ? body.month : date.slice(0, 7);
     if (amount === null) return json(res, 400, { error: 'সঠিক টাকার পরিমাণ দাও।' });
-    const note = safeText(body.note, 80);
-    let entry = user.incomes.find((i) => i.month === month);
-    let xpGain = 0;
-    if (amount === 0) {
-      user.incomes = user.incomes.filter((i) => i.month !== month);
-    } else if (entry) {
-      entry.amount = amount;
-      entry.note = note;
-      entry.updatedAt = new Date().toISOString();
-    } else {
-      user.incomes.push({ id: uid('inc'), month, amount, note, createdAt: new Date().toISOString() });
-      xpGain = 10;
-    }
-    const a = award(user, xpGain);
+    const source = safeText(body.source, 80);
+    const note = safeText(body.note, 120);
+    const method = PAY_METHODS.includes(body.method) ? body.method : '';
+    if (!source) return json(res, 400, { error: 'টাকা কোথা থেকে বা কার কাছ থেকে এলো, লেখো।' });
+    const existing = user.incomes.filter((i) => i.month === month).length;
+    const entry = { id: uid('inc'), month, date, amount, source, method, note, createdAt: new Date().toISOString() };
+    user.incomes.push(entry);
+    if (user.incomes.length > 4000) user.incomes = user.incomes.slice(-4000);
+    const a = award(user, existing === 0 ? 10 : 4);
     queueSave();
-    return json(res, 200, { data: publicUser(user), award: a });
+    return json(res, 201, { data: publicUser(user), award: a, entry });
+  }
+
+  if (method === 'DELETE' && pathname.startsWith('/api/income/')) {
+    const id = pathname.slice('/api/income/'.length);
+    if (!isId(id)) return json(res, 400, { error: 'ভুল আইডি।' });
+    const before = user.incomes.length;
+    user.incomes = user.incomes.filter((i) => i.id !== id);
+    if (user.incomes.length === before) return json(res, 404, { error: 'আয়ের এন্ট্রি পাওয়া যায়নি।' });
+    queueSave();
+    return json(res, 200, { data: publicUser(user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
   }
 
   // Expenses
@@ -870,6 +879,27 @@ async function apiUser(req, res, pathname) {
     user.savings.forEach((s) => { if (s.goalId === id) s.goalId = null; });
     queueSave();
     return json(res, 200, { data: publicUser(user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
+  }
+
+  // Reset all data — start fresh
+  if (method === 'POST' && pathname === '/api/reset') {
+    user.incomes = [];
+    user.expenses = [];
+    user.savings = [];
+    user.debts = [];
+    user.goals = [];
+    user.checkins = [];
+    user.penalties = [];
+    db.groups = (db.groups || []).filter((g) => g.leaderId !== user.id);
+    db.groups.forEach((g) => {
+      g.members = g.members.filter((m) => m.userId !== user.id);
+      g.coLeaders = (g.coLeaders || []).filter((x) => x !== user.id);
+    });
+    user.xp = 20;
+    user.createdAt = new Date().toISOString();
+    user.streak = { count: 1, lastDay: serverDay() };
+    queueSave();
+    return json(res, 200, { data: publicUser(user), award: { xp: 0, leveledUp: false, level: 1 } });
   }
 
   // Profile

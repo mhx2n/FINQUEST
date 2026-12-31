@@ -117,7 +117,11 @@ function publicUser(user) {
     xp: user.xp || 0,
     level: levelFor(user.xp || 0),
     streak: user.streak || { count: 0, lastDay: null },
-    incomes: user.incomes || [],
+    incomes: (user.incomes || []).map((i) => Object.assign({}, i, {
+      date: i.date || (isMonth(i.month) ? i.month + '-01' : ''),
+      source: i.source || i.note || 'আয়',
+      method: i.method || '',
+    })),
     expenses: user.expenses || [],
     savings: user.savings || [],
     debts: user.debts || [],
@@ -672,29 +676,34 @@ async function apiUser(request, pathname, db, store) {
     return json({ error: 'Not found' }, 404);
   }
 
-  // Income for a month (upsert)
+  // Income entry: every time money comes in, add where it came from
   if (method === 'POST' && pathname === '/api/income') {
     const body = await readBody(request);
-    const month = body.month;
-    const amount = amountOf(body.amount, { allowZero: true });
-    if (!isMonth(month)) return json({ error: 'সঠিক মাস দাও।' }, 400);
+    const amount = amountOf(body.amount);
+    const date = isDate(body.date) && body.date ? body.date : dhakaDay();
+    const month = isMonth(body.month) ? body.month : date.slice(0, 7);
     if (amount === null) return json({ error: 'সঠিক টাকার পরিমাণ দাও।' }, 400);
-    const note = safeText(body.note, 80);
-    const entry = user.incomes.find((i) => i.month === month);
-    let xpGain = 0;
-    if (amount === 0) {
-      user.incomes = user.incomes.filter((i) => i.month !== month);
-    } else if (entry) {
-      entry.amount = amount;
-      entry.note = note;
-      entry.updatedAt = now();
-    } else {
-      user.incomes.push({ id: uid('inc'), month, amount, note, createdAt: now() });
-      xpGain = 10;
-    }
-    const a = award(user, xpGain);
+    const source = safeText(body.source, 80);
+    const note = safeText(body.note, 120);
+    const method = PAY_METHODS.includes(body.method) ? body.method : '';
+    if (!source) return json({ error: 'টাকা কোথা থেকে বা কার কাছ থেকে এলো, লেখো।' }, 400);
+    const existing = user.incomes.filter((i) => i.month === month).length;
+    const entry = { id: uid('inc'), month, date, amount, source, method, note, createdAt: now() };
+    user.incomes.push(entry);
+    if (user.incomes.length > 4000) user.incomes = user.incomes.slice(-4000);
+    const a = award(user, existing === 0 ? 10 : 4);
     store.dirty = true;
-    return json({ data: publicUser(user), award: a });
+    return json({ data: publicUser(user), award: a, entry }, 201);
+  }
+
+  if (method === 'DELETE' && pathname.startsWith('/api/income/')) {
+    const id = pathname.slice('/api/income/'.length);
+    if (!isId(id)) return json({ error: 'ভুল আইডি।' }, 400);
+    const before = user.incomes.length;
+    user.incomes = user.incomes.filter((i) => i.id !== id);
+    if (user.incomes.length === before) return json({ error: 'আয়ের এন্ট্রি পাওয়া যায়নি।' }, 404);
+    store.dirty = true;
+    return json({ data: publicUser(user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
   }
 
   // Expenses
@@ -855,6 +864,27 @@ async function apiUser(request, pathname, db, store) {
     user.savings.forEach((s) => { if (s.goalId === id) s.goalId = null; });
     store.dirty = true;
     return json({ data: publicUser(user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
+  }
+
+  // Reset all data — start fresh
+  if (method === 'POST' && pathname === '/api/reset') {
+    user.incomes = [];
+    user.expenses = [];
+    user.savings = [];
+    user.debts = [];
+    user.goals = [];
+    user.checkins = [];
+    user.penalties = [];
+    db.groups = (db.groups || []).filter((g) => g.leaderId !== user.id);
+    db.groups.forEach((g) => {
+      g.members = g.members.filter((m) => m.userId !== user.id);
+      g.coLeaders = (g.coLeaders || []).filter((x) => x !== user.id);
+    });
+    user.xp = 20;
+    user.createdAt = now();
+    user.streak = { count: 1, lastDay: dhakaDay() };
+    store.dirty = true;
+    return json({ data: publicUser(user), award: { xp: 0, leveledUp: false, level: 1 } });
   }
 
   // Profile

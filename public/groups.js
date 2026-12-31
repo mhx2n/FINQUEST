@@ -13,6 +13,8 @@
   const GROUP_TYPES = ['ক্লাব', 'ক্লাস', 'সংগঠন', 'ব্যবসা', 'চ্যারিটি', 'মাহফিল', 'অন্যান্য'];
   const PAY_METHODS = ['হাতে নগদ', 'বিকাশ', 'নগদ', 'রকেট', 'ব্যাংক', 'অন্যান্য'];
   const ROLE_LABEL = { leader: 'লিডার', 'co-leader': 'কো-লিডার', member: 'সদস্য' };
+  const cycleWord = (g) => (g.cycle === 'weekly' ? 'সপ্তাহ' : 'মাস');
+  const GROUP_KEY = 'fq_group_v1';
 
   /* ---------------- data ---------------- */
   async function loadGroups() {
@@ -28,8 +30,11 @@
       const res = await api('/api/groups/' + id);
       state.group = res.group;
       state.groupTab = tab || 'members';
+      try { localStorage.setItem(GROUP_KEY, JSON.stringify({ id: state.group.id, tab: state.groupTab })); } catch (_) { /* ignore */ }
       renderGroups();
+      FQ.applyTabUI(state.tab);
       FQ.renderAll();
+      FQ.applyTabUI(state.tab);
     } catch (ex) { toast(ex.message, 'error', 3000); }
   }
   async function groupPost(path, body, success, btn) {
@@ -106,7 +111,7 @@
     const meId = FQ.u().id;
     const dueMembers = g.members.filter((m) => m.due > 0);
     return `
-      ${g.amount > 0 && dueMembers.length ? `<div class="group-due-banner">${ico('alert')} এ პერিয়ডে <b>${pl(dueMembers.length)} জন</b> বাকি আছে — ${esc(dueMembers.map((m) => m.name).join(', '))}</div>` : ''}
+      ${g.amount > 0 && dueMembers.length ? `<div class="group-due-banner">${ico('alert')} এই ${cycleWord(g)}ে <b>${pl(dueMembers.length)} জন</b> বাকি আছে — ${esc(dueMembers.map((m) => m.name).join(', '))}</div>` : ''}
       <div class="gm-list">${g.members.slice().sort((a, b) => {
         const order = { leader: 0, 'co-leader': 1, member: 2 };
         return order[a.role] - order[b.role] || b.totalPaid - a.totalPaid;
@@ -115,7 +120,7 @@
           <span class="gm-avatar">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>
           <div class="gm-main">
             <b>${esc(m.name)} ${m.id === meId ? '<em class="you-tag">তুমি</em>' : ''} ${rolePill(m.role)}</b>
-            <small>এ পিরিয়ড ${fmtMoney(m.paidThis)} · মোট জমা ${fmtMoney(m.totalPaid)}${m.due > 0 ? ` · <span class="due-txt">বাকি ${fmtMoney(m.due)}</span>` : (g.amount > 0 ? ' · <span class="ok-txt">✓ পরিশোধ</span>' : '')}</small>
+            <small>এই ${cycleWord(g)}ে ${fmtMoney(m.paidThis)} · মোট জমা ${fmtMoney(m.totalPaid)}${m.due > 0 ? ` · <span class="due-txt">বাকি ${fmtMoney(m.due)}</span>` : (g.amount > 0 ? ' · <span class="ok-txt">✓ পরিশোধ</span>' : '')}</small>
             ${m.due > 0 && m.reason ? `<span class="gm-reason">${ico('alert')} কারণ: ${esc(m.reason)}</span>` : ''}
           </div>
           <div class="gm-actions">
@@ -134,7 +139,7 @@
         <div class="gc-main">
           <b>${esc(c.name)} <span class="gc-amt">+${fmtMoney(c.amount)}</span></b>
           <small>${esc(dateLabel(c.date))} · ${esc(c.method)}${c.note ? ' · ' + esc(c.note) : ''}</small>
-          <small class="gc-by">${c.recordedBy !== c.userId ? `${ico('shield')} যোগ করেছেন ${esc(c.recordedByName)} (লিডার/কো-লিডার)` : `${ico('check')} নিজের আইডি থেকে যোগ করা`}</small>
+          ${c.recordedBy !== c.userId ? `<small class="gc-by">${ico('shield')} লিখেছেন ${esc(c.recordedByName)}</small>` : ''}
         </div>
       </div>`).join('')}</div>`;
   }
@@ -185,7 +190,7 @@
         ${g.desc ? `<p class="group-desc">${esc(g.desc)}</p>` : ''}
         <div class="group-stats">
           <div class="gs-tile"><small>মোট সংগ্রহ</small><b class="lime">${fmtMoney(g.collected)}</b><span>${pl(g.contributions.length)}টি জমা</span></div>
-          <div class="gs-tile"><small>এ পিরিয়ডে (${g.cycleLabel})</small><b class="cyan">${fmtMoney(g.thisPeriod)}</b><span>${g.amount > 0 ? 'প্রতি সদস্য ' + fmtMoney(g.amount) : 'কোনো নির্দিষ্ট চাঁদা নেই'}</span></div>
+          <div class="gs-tile"><small>এই ${cycleWord(g)}ের সংগ্রহ</small><b class="cyan">${fmtMoney(g.thisPeriod)}</b><span>${g.amount > 0 ? 'প্রতি সদস্য ' + fmtMoney(g.amount) : 'নির্দিষ্ট চাঁদা নেই'}</span></div>
           <div class="gs-tile"><small>সদস্য</small><b>${pl(g.members.length)} জন</b><span>${pl(g.coLeaders.length)} জন কো-লিডার</span></div>
           <div class="gs-tile"><small>লক্ষ্যের ফান্ড</small><b class="amber">${fmtMoney(g.allocated)}</b><span>খালি আছে ${fmtMoney(g.free)}</span></div>
         </div>
@@ -214,11 +219,15 @@
     const list = $('#groupsList');
     const detail = $('#groupDetail');
     if (!list || !detail) return;
+    const panel = document.querySelector('.tab-panel[data-panel="groups"]');
+    if (panel) panel.classList.toggle('group-open', !!state.group);
+    if (state.group) { try { localStorage.setItem(GROUP_KEY, JSON.stringify({ id: state.group.id, tab: state.groupTab || 'members' })); } catch (_) { /* ignore */ } }
     if (state.group) {
       list.classList.add('hidden');
       detail.classList.remove('hidden');
       detail.innerHTML = groupDetailHTML(state.group);
       placeRacers(detail);
+      if (!state.group.privacyNote) detail.insertAdjacentHTML('beforeend', '<p class="group-privacy">এই গ্রুপের তথ্য শুধু সদস্যরাই দেখতে পায়।</p>');
     } else {
       detail.classList.add('hidden');
       detail.innerHTML = '';
@@ -293,7 +302,7 @@
         <div class="modal-amount-preview"><span>গ্রুপ</span><b>${esc(g.name)}</b></div>
         ${staff
           ? `<label class="field"><span>কোন সদস্যের জমা?</span><select name="uid" id="contribUid">${g.members.map((m) => `<option value="${m.id}">${esc(m.name)}${m.role === 'leader' ? ' (লিডার)' : m.role === 'co-leader' ? ' (কো-লিডার)' : ''} · বাকি ${fmtMoney(m.due)}</option>`).join('')}</select></label>`
-          : `<p class="lead">টাকা লিডার/কো-লিডারের হাতে দিয়ে এখানে লিখে রাখো — তোমার আইডি থেকে প্রমাণ হিসেবে জমা থাকবে।</p>`}
+          : `<p class="lead">টাকা লিডার বা কো-লিডারের হাতে দিয়ে এখানে লিখে রাখো — হিসাবে তোমার জমা হিসেবে থাকবে।</p>`}
         <div class="input-money"><span>৳</span><input type="number" name="amount" id="contribAmount" inputmode="decimal" min="1" step="1" placeholder="0" required></div>
         ${quick.length ? `<div class="quick-amts">${quick.map((q) => `<button type="button" data-quick="${q}">${fmtMoney(q)}</button>`).join('')}</div>` : ''}
         <div class="field-row">
@@ -329,7 +338,7 @@
     openModal({
       title: 'কারণ লেখো — ' + m.name,
       submitLabel: 'কারণ সেভ করো',
-      body: `<p class="lead">এ পিরিয়ডে টাকা না দেওয়ার কারণ লিখে রাখো, যাতে সবাই বুঝতে পারে। খালি রেখে সেভ করলে কারণ মুছে যাবে।</p>
+      body: `<p class="lead">এই ${cycleWord(g)}ে টাকা না দেওয়ার কারণ লিখে রাখো, যাতে সবাই বুঝতে পারে। খালি রেখে সেভ করলে কারণ মুছে যাবে।</p>
         <label class="field"><span>কারণ <small>(ঐচ্ছিক)</small></span><input type="text" name="reason" maxlength="120" value="${esc(m.reason || '')}" placeholder="যেমন: অসুস্থ ছিলাম, পরের সপ্তাহে দেব"></label>`,
       onSubmit: async (f) => {
         const res = await groupPost(`/api/groups/${g.id}/reason`, { userId: m.id, text: f.elements.reason.value.trim() }, 'কারণ সেভ হয়েছে!');
@@ -438,13 +447,17 @@
       if (a === 'open-join-group') { openJoinGroup(); return true; }
     }
     const tabBtn = ev.target.closest('[data-gtab]');
-    if (tabBtn) { state.groupTab = tabBtn.dataset.gtab; renderGroups(); return true; }
+    if (tabBtn) {
+      state.groupTab = tabBtn.dataset.gtab;
+      if (state.group) { try { localStorage.setItem(GROUP_KEY, JSON.stringify({ id: state.group.id, tab: state.groupTab })); } catch (_) { /* ignore */ } }
+      renderGroups(); return true;
+    }
     const gb = ev.target.closest('[data-gact]');
     if (!gb) return false;
     const a = gb.dataset.gact;
     const g = state.group;
     if (a === 'open') { openGroup(gb.dataset.gid); return true; }
-    if (a === 'back') { state.group = null; refreshGroupsQuiet(); FQ.renderAll(); return true; }
+    if (a === 'back') { state.group = null; try { localStorage.removeItem(GROUP_KEY); } catch (_) { /* ignore */ } refreshGroupsQuiet(); FQ.renderAll(); FQ.applyTabUI(state.tab); return true; }
     if (a === 'copy-code' && g) { copyText(g.code, 'কোড কপি হয়েছে: ' + g.code); return true; }
     if (a === 'copy-link' && g) { copyText(inviteLink(g.code), 'ইনভাইট লিংক কপি হয়েছে!'); return true; }
     if (!g) return true;
@@ -478,7 +491,8 @@
         onYes: async () => {
           await api(`/api/groups/${g.id}/leave`, { method: 'POST' });
           state.group = null;
-          await loadGroups(); FQ.renderAll();
+          try { localStorage.removeItem(GROUP_KEY); } catch (_) { /* ignore */ }
+          await loadGroups(); FQ.renderAll(); FQ.applyTabUI(state.tab);
           toast('গ্রুপ থেকে বেরিয়ে এসেছ।', 'success', 2200);
         },
       });
@@ -492,4 +506,11 @@
   window.__fqRenderGroups = renderGroups;
   window.__fqAutoJoin = autoJoin;
   window.__fqGroups = { openCreateGroup, openJoinGroup, openGroup, loadGroups, renderGroups };
+  FQ.onEnter(() => {
+    if (state.group) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(GROUP_KEY) || 'null');
+      if (saved && saved.id) openGroup(saved.id, saved.tab || 'members');
+    } catch (_) { /* ignore */ }
+  });
 })();
