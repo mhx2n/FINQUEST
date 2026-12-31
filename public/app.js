@@ -15,7 +15,10 @@
   const BN_MONTHS_SHORT = ['জানু', 'ফেব', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুল', 'আগ', 'সেপ', 'অক্টো', 'নভে', 'ডিসে'];
   const BN_DAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
   const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-  const bn = (v) => String(v).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+  const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const isEN = () => !!(window.FQ_I18N && window.FQ_I18N.isEn && window.FQ_I18N.isEn());
+  const bn = (v) => (isEN() ? String(v) : String(v).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]));
   const round2 = (n) => Math.round(n * 100) / 100;
   const fmtMoney = (n, opts = {}) => {
     const num = Number(n) || 0;
@@ -23,17 +26,18 @@
     const abs = Math.abs(num);
     const frac = Math.abs(abs - Math.round(abs)) > 0.004;
     const s = abs.toLocaleString('en-IN', { maximumFractionDigits: frac ? 2 : 0, minimumFractionDigits: 0 });
-    return (neg ? '−' : '') + '৳' + s;
+    return (neg ? '−' : '') + (isEN() ? 'Tk ' : '৳') + s;
   };
   const compact = (n) => {
     const a = Math.abs(Number(n) || 0);
-    if (a >= 1e7) return (n / 1e7).toFixed(a >= 1e8 ? 0 : 1).replace(/\.0$/, '') + ' কোটি';
-    if (a >= 1e5) return (n / 1e5).toFixed(a >= 1e6 ? 0 : 1).replace(/\.0$/, '') + ' লাখ';
+    if (a >= 1e7) return (n / 1e7).toFixed(a >= 1e8 ? 0 : 1).replace(/\.0$/, '') + (isEN() ? ' Cr' : ' কোটি');
+    if (a >= 1e5) return (n / 1e5).toFixed(a >= 1e6 ? 0 : 1).replace(/\.0$/, '') + (isEN() ? ' L' : ' লাখ');
     return fmtMoney(n);
   };
   const monthLabel = (m) => {
     if (!/^\d{4}-\d{2}$/.test(m || '')) return '';
     const [y, mo] = m.split('-');
+    if (isEN()) return EN_MONTHS[Number(mo) - 1] + ' ' + y;
     return BN_MONTHS[Number(mo) - 1] + ' ' + bn(y);
   };
   /* Bangladesh time (Asia/Dhaka) for every date/month decision */
@@ -116,6 +120,7 @@
   const dateLabel = (iso) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
     const [y, m, d] = iso.split('-').map(Number);
+    if (isEN()) return `${d} ${EN_MONTHS_SHORT[m - 1]}`;
     return `${bn(d)} ${BN_MONTHS_SHORT[m - 1]}`;
   };
   const pl = (n) => bn(n); // Bengali numerals for small counts
@@ -659,7 +664,7 @@
     const doneCount = missions.filter((x) => x.done).length;
 
     try {
-      $('#dashDate').textContent = new Intl.DateTimeFormat('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: DHAKA_TZ }).format(new Date());
+      $('#dashDate').textContent = new Intl.DateTimeFormat(isEN() ? 'en-GB' : 'bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: DHAKA_TZ }).format(new Date());
     } catch (_) { $('#dashDate').textContent = ''; }
     $('#greeting').textContent = greetingText();
 

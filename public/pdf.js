@@ -8,6 +8,7 @@
   const FQ = window.FQ;
   if (!FQ) return;
   const { fmtMoney, bn, pl, dateLabel, monthLabel, esc, dateISO, DHAKA_TZ } = FQ;
+  const tr = (v) => (window.FQ_I18N && window.FQ_I18N.isEn() ? window.FQ_I18N.t(v == null ? '' : String(v)) : (v == null ? '' : String(v)));
 
   function jpegBytes(canvas) {
     const b64 = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
@@ -69,7 +70,7 @@
     const txt = (t, x, yy, size = 24, weight = 500, color = '#12203a', align = 'left') => {
       ctx.font = `${weight} ${size}px ${FONT}`;
       ctx.fillStyle = color; ctx.textAlign = align;
-      ctx.fillText(String(t == null ? '' : t), x, yy);
+      ctx.fillText(tr(t), x, yy);
       ctx.textAlign = 'left';
     };
     const box = (x, yy, w, h, r, fill, stroke) => {
@@ -91,7 +92,7 @@
     txt('গ্রুপ কালেকশন রিপোর্ট', M, 158, 54, 700, '#ffffff');
     txt(`${g.name} · ${g.type} · কোড ${g.code}`, M, 206, 28, 500, '#c7d6f5');
     let stamp = '';
-    try { stamp = new Intl.DateTimeFormat('bn-BD', { timeZone: DHAKA_TZ, dateStyle: 'long', timeStyle: 'short' }).format(new Date()); } catch (_) { stamp = new Date().toISOString().slice(0, 16); }
+    try { stamp = new Intl.DateTimeFormat(window.FQ_I18N && window.FQ_I18N.isEn() ? 'en-GB' : 'bn-BD', { timeZone: DHAKA_TZ, dateStyle: 'long', timeStyle: 'short' }).format(new Date()); } catch (_) { stamp = new Date().toISOString().slice(0, 16); }
     txt(`তৈরি: ${stamp}`, W - M, 100, 22, 500, '#9fb2d6', 'right');
     y = 310;
 
@@ -206,9 +207,9 @@
       c2.font = `500 19px ${FONT}`;
       c2.fillStyle = '#8b9ab0';
       c2.textAlign = 'left';
-      c2.fillText(`FINQUEST · ${g.name} · গ্রুপ কালেকশন রিপোর্ট`, M, H - 44);
+      c2.fillText(tr(`FINQUEST · ${g.name} · গ্রুপ কালেকশন রিপোর্ট`), M, H - 44);
       c2.textAlign = 'right';
-      c2.fillText(`পৃষ্ঠা ${pl(idx + 1)} / ${pl(totalPages)}`, W - M, H - 44);
+      c2.fillText(tr(`পৃষ্ঠা ${pl(idx + 1)} / ${pl(totalPages)}`), W - M, H - 44);
       c2.textAlign = 'left';
       c2.strokeStyle = '#e3ebdf'; c2.lineWidth = 1.5;
       c2.beginPath(); c2.moveTo(M, H - 70); c2.lineTo(W - M, H - 70); c2.stroke();
@@ -254,7 +255,7 @@
     const txt = (t, x, yy, size = 24, weight = 500, color = '#12203a', align = 'left') => {
       ctx.font = `${weight} ${size}px ${FONT}`;
       ctx.fillStyle = color; ctx.textAlign = align;
-      ctx.fillText(String(t == null ? '' : t), x, yy);
+      ctx.fillText(tr(t), x, yy);
       ctx.textAlign = 'left';
     };
     const box = (x, yy, w, h, r, fill, stroke) => {
@@ -267,7 +268,7 @@
     const line = (x1, y1, x2, y2, color, w = 1.5) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(); };
     const wrap = (text, maxW, size, weight = 500) => {
       ctx.font = `${weight} ${size}px ${FONT}`;
-      const words = String(text == null ? '' : text).split(/\s+/).filter(Boolean);
+      const words = tr(text).split(/\s+/).filter(Boolean);
       const lines = [];
       let cur = '';
       words.forEach((wd) => {
@@ -295,7 +296,7 @@
     txt('মাসিক সামারি', M, 158, 54, 700, '#ffffff');
     txt(`${label} · ${user.name || ''}`, M, 206, 28, 500, '#c7d6f5');
     let stamp = '';
-    try { stamp = new Intl.DateTimeFormat('bn-BD', { timeZone: DHAKA_TZ, dateStyle: 'long', timeStyle: 'short' }).format(new Date()); } catch (_) { stamp = new Date().toISOString().slice(0, 16); }
+    try { stamp = new Intl.DateTimeFormat(window.FQ_I18N && window.FQ_I18N.isEn() ? 'en-GB' : 'bn-BD', { timeZone: DHAKA_TZ, dateStyle: 'long', timeStyle: 'short' }).format(new Date()); } catch (_) { stamp = new Date().toISOString().slice(0, 16); }
     txt(`তৈরি: ${stamp}`, W - M, 100, 22, 500, '#9fb2d6', 'right');
     y = 310;
 
@@ -413,9 +414,9 @@
       c2.font = `500 19px ${FONT}`;
       c2.fillStyle = '#8b9ab0';
       c2.textAlign = 'left';
-      c2.fillText(`FINQUEST · ${label} · মাসিক সামারি`, M, H - 44);
+      c2.fillText(tr(`FINQUEST · ${label} · মাসিক সামারি`), M, H - 44);
       c2.textAlign = 'right';
-      c2.fillText(`পৃষ্ঠা ${pl(idx + 1)} / ${pl(totalPages)}`, W - M, H - 44);
+      c2.fillText(tr(`পৃষ্ঠা ${pl(idx + 1)} / ${pl(totalPages)}`), W - M, H - 44);
       c2.textAlign = 'left';
       c2.strokeStyle = '#e3ebdf'; c2.lineWidth = 1.5;
       c2.beginPath(); c2.moveTo(M, H - 70); c2.lineTo(W - M, H - 70); c2.stroke();

@@ -10,8 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="/i18n.js?v=2"></script>
+  <script src="/i18n-en-1.js?v=2"></script>
+  <script src="/i18n-en-2.js?v=2"></script>
+  <script src="/i18n-en-3.js?v=2"></script>
+  <script src="/i18n-en-4.js?v=2"></script>
   <link rel="stylesheet" href="/styles.css?v=9">
-  <link rel="stylesheet" href="/v4.css?v=4">
+  <link rel="stylesheet" href="/v4.css?v=5">
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -27,6 +32,7 @@
 
   <!-- ============================ AUTH VIEW ============================ -->
   <div id="authView" class="auth-view hidden">
+    <button type="button" class="lang-toggle auth-lang js-lang-toggle" data-fq-i18n-skip title="Switch language" aria-label="Switch language">EN</button>
     <div class="auth-copy">
       <div class="brand brand-lg">
         <span class="brand-mark" aria-hidden="true">
@@ -167,6 +173,7 @@
             <input type="month" id="monthPicker" aria-label="মাস বাছো">
           </label>
           <span class="chip chip-streak" id="streakChip" title="টানা দিন হিসাব রাখার স্ট্রিক">🔥 <b>0</b></span>
+          <button type="button" class="icon-btn lang-toggle js-lang-toggle" id="langBtn" data-fq-i18n-skip title="Switch language" aria-label="Switch language">EN</button>
           <button type="button" class="icon-btn theme-btn" id="themeBtn" title="ডার্ক / লাইট মোড" aria-label="ডার্ক বা লাইট মোড বদলাও">
             <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5m14 0h2.5M5.2 5.2l1.8 1.8m10 10 1.8 1.8m0-13.6-1.8 1.8m-10 10-1.8 1.8"/></svg>
           </button>
@@ -465,10 +472,10 @@
   <div id="modalRoot"></div>
   <div id="toastRoot" class="toast-root" aria-live="polite"></div>
 
-  <script src="/app.js?v=7"></script>
+  <script src="/app.js?v=8"></script>
   <script src="/features.js?v=3"></script>
   <script src="/groups.js?v=3"></script>
-  <script src="/pdf.js?v=3"></script>
+  <script src="/pdf.js?v=4"></script>
   <script src="/v3.js?v=3"></script>
   <script src="/v4.js?v=2"></script>
 </body>
