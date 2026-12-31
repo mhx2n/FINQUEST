@@ -128,6 +128,10 @@ function publicUser(user) {
     goals: user.goals || [],
     checkins: user.checkins || [],
     penalties: user.penalties || [],
+    mascot: user.mascot || '',
+    corrections: user.corrections || [],
+    quests: (user.quests && user.quests.date) ? user.quests : { date: '', done: {} },
+    dayNotes: user.dayNotes || {},
   };
 }
 
@@ -151,6 +155,10 @@ async function newUser(name, email, password) {
     goals: [],
     checkins: [],
     penalties: [],
+    mascot: '',
+    corrections: [],
+    quests: { date: '', done: {} },
+    dayNotes: {},
   };
 }
 
@@ -866,6 +874,65 @@ async function apiUser(request, pathname, db, store) {
     return json({ data: publicUser(user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
   }
 
+  // Daily quests — server-verified, once per day each
+  if (method === 'POST' && pathname === '/api/quest') {
+    const body = await readBody(request);
+    const today = dhakaDay();
+    if (!user.quests || user.quests.date !== today || !user.quests.done || typeof user.quests.done !== 'object') {
+      user.quests = { date: today, done: {} };
+    }
+    const done = user.quests.done;
+    const id = safeText(body.id, 20);
+    const QUESTS = { expense_today: 10, income_today: 10, note_today: 6, save_today: 10, review_today: 8 };
+    if (!Object.prototype.hasOwnProperty.call(QUESTS, id)) return json({ error: 'ভুল টাস্ক।' }, 400);
+    if (done[id]) return json({ error: 'এই টাস্ক আজ আগেই সম্পন্ন করেছ।' }, 400);
+    const dhakaOf = (iso) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)); } catch (_) { return ''; } };
+    const expToday = (user.expenses || []).filter((e) => e.date === today);
+    const incToday = (user.incomes || []).filter((i) => (i.date || (isMonth(i.month) ? i.month + '-01' : '')) === today);
+    const savToday = (user.savings || []).filter((s) => s.type === 'deposit' && dhakaOf(s.createdAt) === today);
+    if (id === 'expense_today' && !expToday.length) return json({ error: 'আজকের অন্তত একটি খরচ যোগ করলে এই টাস্ক সম্পন্ন হবে।' }, 400);
+    if (id === 'income_today' && !incToday.length) return json({ error: 'আজকের তারিখে একটি আয়ের এন্ট্রি দিলে এই টাস্ক সম্পন্ন হবে।' }, 400);
+    if (id === 'note_today' && !expToday.some((e) => (e.note || '').trim().length > 0)) return json({ error: 'আজকের কোনো খরচে নোট বা কারণ লিখলে এই টাস্ক সম্পন্ন হবে।' }, 400);
+    if (id === 'save_today' && !savToday.length) return json({ error: 'আজ সঞ্চয়ে কিছু জমা দিলে এই টাস্ক সম্পন্ন হবে।' }, 400);
+    if (id === 'review_today') {
+      const note = safeText(body.note, 200);
+      if (note.length < 4) return json({ error: 'আজকের রিভিউতে অন্তত এক লাইন লেখো।' }, 400);
+      if (!user.dayNotes || typeof user.dayNotes !== 'object') user.dayNotes = {};
+      user.dayNotes[today] = note;
+    }
+    done[id] = now();
+    const a = award(user, QUESTS[id]);
+    store.dirty = true;
+    return json({ data: publicUser(user), award: a, quest: id });
+  }
+
+  // Correction of an earlier month — earns points even when fixed next month
+  if (method === 'POST' && pathname === '/api/correction') {
+    const body = await readBody(request);
+    const today = dhakaDay();
+    const month = isMonth(body.month) ? body.month : '';
+    const kind = ['expense', 'income', 'saving', 'note'].includes(body.kind) ? body.kind : 'note';
+    const note = safeText(body.note, 160);
+    let amount = 0;
+    if (body.amount !== '' && body.amount !== undefined && body.amount !== null) {
+      const n = amountOf(body.amount, { allowZero: true });
+      if (n === null) return json({ error: 'সঠিক টাকার পরিমাণ লেখো।' }, 400);
+      amount = n;
+    }
+    if (!month) return json({ error: 'কোন মাসের সংশোধন, সেটি বাছো।' }, 400);
+    if (month >= today.slice(0, 7)) return json({ error: 'সংশোধন শুধু আগের মাসের জন্য করা যায়। এই মাসের ভুল এখনই এন্ট্রি মুছে ঠিক করো।' }, 400);
+    if (note.length < 2) return json({ error: 'কী ভুল ছিল বা কী সংশোধন করলে, লেখো।' }, 400);
+    if (!Array.isArray(user.corrections)) user.corrections = [];
+    const count = user.corrections.filter((c) => c.month === month).length;
+    if (count >= 8) return json({ error: 'এই মাসের জন্য সর্বোচ্চ ৮টি সংশোধন রাখা যায়।' }, 400);
+    const entry = { id: uid('cor'), month, kind, amount, note, createdAt: now() };
+    user.corrections.push(entry);
+    if (user.corrections.length > 400) user.corrections = user.corrections.slice(-400);
+    const a = award(user, count === 0 ? 20 : 8);
+    store.dirty = true;
+    return json({ data: publicUser(user), award: a, entry }, 201);
+  }
+
   // Reset all data — start fresh
   if (method === 'POST' && pathname === '/api/reset') {
     user.incomes = [];
@@ -875,6 +942,9 @@ async function apiUser(request, pathname, db, store) {
     user.goals = [];
     user.checkins = [];
     user.penalties = [];
+    user.corrections = [];
+    user.quests = { date: '', done: {} };
+    user.dayNotes = {};
     db.groups = (db.groups || []).filter((g) => g.leaderId !== user.id);
     db.groups.forEach((g) => {
       g.members = g.members.filter((m) => m.userId !== user.id);
@@ -887,12 +957,17 @@ async function apiUser(request, pathname, db, store) {
     return json({ data: publicUser(user), award: { xp: 0, leveledUp: false, level: 1 } });
   }
 
-  // Profile
+  // Profile (name and/or mascot style)
   if (method === 'PUT' && pathname === '/api/me') {
     const body = await readBody(request);
-    const name = safeText(body.name, 40);
-    if (name.length < 2) return json({ error: 'নাম কমপক্ষে ২ অক্ষরের হতে হবে।' }, 400);
-    user.name = name;
+    let changed = false;
+    if (typeof body.mascot === 'string' && /^[a-z0-9-]{1,24}$/.test(body.mascot)) { user.mascot = body.mascot; changed = true; }
+    if (body.name !== undefined) {
+      const name = safeText(body.name, 40);
+      if (name.length < 2) return json({ error: 'নাম কমপক্ষে ২ অক্ষরের হতে হবে।' }, 400);
+      user.name = name; changed = true;
+    }
+    if (!changed) return json({ error: 'কিছু বদলাওনি।' }, 400);
     store.dirty = true;
     return json({ data: publicUser(user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
   }

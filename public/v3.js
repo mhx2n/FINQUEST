@@ -18,8 +18,12 @@
     if (meta) meta.setAttribute('content', t === 'light' ? '#f2f6fc' : '#05070f');
     const btn = $('#themeBtn');
     if (btn) {
+      const sun = '<svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5m14 0h2.5M5.2 5.2l1.8 1.8m10 10 1.8 1.8m0-13.6-1.8 1.8m-10 10-1.8 1.8"/></svg>';
+      const moon = '<svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/><path d="M17 4v3m-1.5-1.5h3"/></svg>';
+      btn.innerHTML = t === 'light' ? moon : sun;
       btn.setAttribute('title', t === 'light' ? 'ডার্ক মোড চালু করো' : 'লাইট মোড চালু করো');
       btn.setAttribute('aria-label', t === 'light' ? 'ডার্ক মোড চালু করো' : 'লাইট মোড চালু করো');
+      btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
       btn.classList.toggle('is-light', t === 'light');
     }
   }

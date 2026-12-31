@@ -228,5 +228,212 @@
     FQ.toast('PDF ডাউনলোড শুরু হয়েছে!', 'success', 2400);
   }
 
+  /* ================================================================
+     MONTHLY SUMMARY PDF (income, expense, saving, corrections)
+     ================================================================ */
+  async function downloadMonthPdf(month) {
+    if (!/^\d{4}-\d{2}$/.test(month || '')) return;
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (_) { /* ignore */ }
+    const user = FQ.u();
+    const ms = FQ.monthStats(month);
+    const label = monthLabel(month);
+    const incs = FQ.incomeEntries(month).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const exps = (ms.expList || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const corrs = (user.corrections || []).filter((c) => c.month === month);
+    const rate = ms.income > 0 ? Math.round((ms.netSaving / ms.income) * 100) : 0;
+
+    const W = 1240, H = 1754, M = 84;
+    const pages = [];
+    let cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    let ctx = cv.getContext('2d');
+    let y = 0;
+    const FONT = '"Hind Siliguri","Noto Sans Bengali",sans-serif';
+    const bg = () => { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); };
+    const newPage = () => { pages.push(cv); cv = document.createElement('canvas'); cv.width = W; cv.height = H; ctx = cv.getContext('2d'); bg(); y = M; };
+    const txt = (t, x, yy, size = 24, weight = 500, color = '#12203a', align = 'left') => {
+      ctx.font = `${weight} ${size}px ${FONT}`;
+      ctx.fillStyle = color; ctx.textAlign = align;
+      ctx.fillText(String(t == null ? '' : t), x, yy);
+      ctx.textAlign = 'left';
+    };
+    const box = (x, yy, w, h, r, fill, stroke) => {
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(x, yy, w, h, r);
+      else ctx.rect(x, yy, w, h);
+      ctx.fillStyle = fill; ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+    };
+    const line = (x1, y1, x2, y2, color, w = 1.5) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(); };
+    const wrap = (text, maxW, size, weight = 500) => {
+      ctx.font = `${weight} ${size}px ${FONT}`;
+      const words = String(text == null ? '' : text).split(/\s+/).filter(Boolean);
+      const lines = [];
+      let cur = '';
+      words.forEach((wd) => {
+        const probe = cur ? cur + ' ' + wd : wd;
+        if (ctx.measureText(probe).width > maxW && cur) { lines.push(cur); cur = wd; } else { cur = probe; }
+      });
+      if (cur) lines.push(cur);
+      return lines.length ? lines : [''];
+    };
+    const ensure = (h, contTitle) => { if (y + h > H - 110) { newPage(); if (contTitle) { txt(contTitle + ' (চলমান)', M, y + 4, 28, 700, '#12203a'); y += 38; } } };
+
+    const KIND = { expense: 'খরচের ভুল', income: 'আয়ের ভুল', saving: 'সঞ্চয়ের ভুল', note: 'অন্য নোট' };
+    const catTotals = {};
+    exps.forEach((e) => { catTotals[e.category] = (catTotals[e.category] || 0) + e.amount; });
+    const catSorted = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+    const catSum = catSorted.reduce((s, [, v]) => s + v, 0);
+
+    /* header */
+    bg();
+    const grad = ctx.createLinearGradient(0, 0, W, 250);
+    grad.addColorStop(0, '#07101f'); grad.addColorStop(1, '#13223f');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 250);
+    ctx.fillStyle = '#b9ff3f'; ctx.fillRect(0, 246, W, 6);
+    txt('FINQUEST', M, 92, 36, 700, '#b9ff3f');
+    txt('মাসিক সামারি', M, 158, 54, 700, '#ffffff');
+    txt(`${label} · ${user.name || ''}`, M, 206, 28, 500, '#c7d6f5');
+    let stamp = '';
+    try { stamp = new Intl.DateTimeFormat('bn-BD', { timeZone: DHAKA_TZ, dateStyle: 'long', timeStyle: 'short' }).format(new Date()); } catch (_) { stamp = new Date().toISOString().slice(0, 16); }
+    txt(`তৈরি: ${stamp}`, W - M, 100, 22, 500, '#9fb2d6', 'right');
+    y = 310;
+
+    /* tiles */
+    const tiles = [
+      ['মোট আয়', fmtMoney(ms.income), '#2c7a12'],
+      ['মোট খরচ', fmtMoney(ms.expense), '#c2223f'],
+      ['নিট সঞ্চয়', fmtMoney(ms.netSaving), '#0a6a86'],
+      ['হাতে আছে', fmtMoney(ms.remaining), ms.remaining < 0 ? '#c2223f' : '#12203a'],
+      ['সঞ্চয়ের হার', `${pl(Math.max(0, rate))}%`, rate >= 20 ? '#2c7a12' : '#b45309'],
+    ];
+    const tw = (W - 2 * M - 4 * 16) / 5;
+    tiles.forEach((t, i) => {
+      const x = M + i * (tw + 16);
+      box(x, y, tw, 122, 18, '#f4f8f0', '#dbe6d3');
+      txt(t[0], x + 16, y + 42, 20, 500, '#5b6b82');
+      txt(t[1], x + 16, y + 90, 30, 700, t[2]);
+    });
+    y += 164;
+
+    /* category breakdown */
+    txt('খরচের বিভাজন', M, y + 4, 30, 700, '#12203a');
+    y += 44;
+    if (!catSorted.length) {
+      txt('এই মাসে কোনো খরচ যোগ করা হয়নি।', M, y + 26, 24, 500, '#5b6b82');
+      y += 62;
+    } else {
+      catSorted.forEach(([cat, val], i) => {
+        ensure(58, 'খরচের বিভাজন');
+        if (i % 2 === 0) box(M, y - 22, W - 2 * M, 48, 8, '#f6f9f4');
+        txt(cat, M + 14, y + 10, 23, 600, '#12203a');
+        const pct = Math.round((val / Math.max(1, catSum)) * 100);
+        const barW = 420;
+        box(M + 300, y - 8, barW, 14, 7, '#e6eee1');
+        if (pct > 0) box(M + 300, y - 8, Math.max(14, (barW * pct) / 100), 14, 7, '#3e9a1a');
+        txt(`${pl(pct)}%`, M + 745, y + 10, 22, 500, '#5b6b82');
+        txt(fmtMoney(val), W - M - 14, y + 10, 23, 700, '#12203a', 'right');
+        y += 54;
+      });
+    }
+    y += 26;
+
+    /* income sources */
+    ensure(120, 'আয়ের উৎস');
+    txt('আয়ের উৎস', M, y + 4, 30, 700, '#12203a');
+    y += 44;
+    if (!incs.length) {
+      txt('এই মাসে কোনো আয় যোগ করা হয়নি।', M, y + 26, 24, 500, '#5b6b82');
+      y += 62;
+    } else {
+      incs.forEach((it) => {
+        const noteLines = wrap(`${dateLabel(it.date || (it.month + '-01'))}${it.method ? ' · ' + it.method : ''}${it.note ? ' · ' + it.note : ''}`, W - 2 * M - 300, 19, 500);
+        const rh = 40 + Math.min(2, noteLines.length) * 26;
+        ensure(rh + 10, 'আয়ের উৎস');
+        txt(it.source || 'আয়', M + 14, y + 10, 23, 600, '#12203a');
+        txt(`+${fmtMoney(it.amount)}`, W - M - 14, y + 10, 24, 700, '#2c7a12', 'right');
+        noteLines.slice(0, 2).forEach((ln, k) => txt(ln, M + 14, y + 38 + k * 25, 19, 500, '#5b6b82'));
+        line(M, y + rh - 12, W - M, y + rh - 12, '#e3ebdf', 1);
+        y += rh;
+      });
+      txt(`মোট আয়: ${fmtMoney(ms.income)}`, W - M, y + 6, 23, 700, '#2c7a12', 'right');
+      y += 44;
+    }
+    y += 22;
+
+    /* corrections */
+    ensure(110, 'সংশোধন নোট');
+    txt('সংশোধন নোট (আগের মাসের ভুলের সংশোধন)', M, y + 4, 28, 700, '#12203a');
+    y += 44;
+    if (!corrs.length) {
+      txt('এই মাসের জন্য কোনো সংশোধন নোট নেই।', M, y + 26, 23, 500, '#5b6b82');
+      y += 58;
+    } else {
+      corrs.forEach((c) => {
+        const lines = wrap(c.note, W - 2 * M - 60, 21, 500);
+        const rh = 50 + Math.min(3, lines.length) * 27;
+        ensure(rh + 10, 'সংশোধন নোট');
+        box(M, y - 20, W - 2 * M, rh - 10, 12, '#fff7e8', '#f0d9ae');
+        txt(`${KIND[c.kind] || 'সংশোধন'}${c.amount ? ' · ' + fmtMoney(c.amount) : ''}`, M + 18, y + 10, 23, 700, '#8a5600');
+        txt(dateLabel((c.createdAt || '').slice(0, 10)), W - M - 18, y + 10, 19, 500, '#7a8aa0', 'right');
+        lines.slice(0, 3).forEach((ln, k) => txt(ln, M + 18, y + 40 + k * 26, 21, 500, '#33465f'));
+        y += rh;
+      });
+    }
+    y += 22;
+
+    /* expense list */
+    ensure(120, 'খরচের তালিকা');
+    txt(`খরচের তালিকা (${pl(exps.length)}টি)`, M, y + 4, 30, 700, '#12203a');
+    y += 46;
+    if (!exps.length) {
+      txt('এই মাসে কোনো খরচ নেই।', M, y + 26, 24, 500, '#5b6b82');
+      y += 60;
+    } else {
+      exps.forEach((e, i) => {
+        const sub = `${dateLabel(e.date)} · ${e.category}${e.note ? ' · ' + e.note : ''}`;
+        const subLines = wrap(sub, W - 2 * M - 240, 19, 500);
+        const rh = 34 + Math.min(2, subLines.length) * 25;
+        ensure(rh + 10, 'খরচের তালিকা');
+        if (i % 2 === 0) box(M, y - 22, W - 2 * M, rh, 0, '#f6f9f4');
+        txt(e.note || e.category, M + 14, y + 8, 23, 600, '#12203a');
+        txt(`−${fmtMoney(e.amount)}`, W - M - 14, y + 8, 24, 700, '#c2223f', 'right');
+        subLines.slice(0, 2).forEach((ln, k) => txt(ln, M + 14, y + 34 + k * 24, 19, 500, '#5b6b82'));
+        y += rh;
+      });
+      txt(`মোট খরচ: ${fmtMoney(ms.expense)}`, W - M, y + 10, 23, 700, '#c2223f', 'right');
+      y += 46;
+    }
+
+    /* footers */
+    const totalPages = pages.length + 1;
+    pages.push(cv);
+    pages.forEach((p, idx) => {
+      const c2 = p.getContext('2d');
+      c2.font = `500 19px ${FONT}`;
+      c2.fillStyle = '#8b9ab0';
+      c2.textAlign = 'left';
+      c2.fillText(`FINQUEST · ${label} · মাসিক সামারি`, M, H - 44);
+      c2.textAlign = 'right';
+      c2.fillText(`পৃষ্ঠা ${pl(idx + 1)} / ${pl(totalPages)}`, W - M, H - 44);
+      c2.textAlign = 'left';
+      c2.strokeStyle = '#e3ebdf'; c2.lineWidth = 1.5;
+      c2.beginPath(); c2.moveTo(M, H - 70); c2.lineTo(W - M, H - 70); c2.stroke();
+    });
+
+    const imgs = pages.map((p) => ({ bytes: jpegBytes(p), w: p.width, h: p.height }));
+    const pdf = pdfFromJpegs(imgs);
+    const blob = new Blob([pdf], { type: 'application/pdf' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `FINQUEST-monthly-${month}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    FQ.toast('মাসিক সামারি PDF ডাউনলোড শুরু হয়েছে!', 'success', 2400);
+  }
+
   window.__fqDownloadPdf = downloadGroupPdf;
+  window.__fqMonthlyPdf = downloadMonthPdf;
 })();
