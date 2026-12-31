@@ -16,6 +16,38 @@
   const cycleWord = (g) => (g.cycle === 'weekly' ? 'সপ্তাহ' : 'মাস');
   const GROUP_KEY = 'fq_group_v1';
 
+  /* ---------------- logo helpers ---------------- */
+  function groupAvatarHTML(g, cls = '') {
+    const hasLogo = !!(g && g.logo);
+    return `<span class="group-avatar ${cls} ${hasLogo ? 'has-logo' : ''}">${hasLogo ? `<img class="group-logo-img" src="${esc(g.logo)}" alt="${esc((g && g.name) || 'গ্রুপের লোগো')}">` : ico('group')}</span>`;
+  }
+  function compressGroupLogo(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('ছবি ফাইল বাছো।')); return; }
+      if (file.size > 8 * 1024 * 1024) { reject(new Error('ছবিটি ৮ MB-এর ছোট হতে হবে।')); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const S = 256;
+          const c = document.createElement('canvas');
+          c.width = S; c.height = S;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, S, S);
+          const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          const side = Math.min(w, h);
+          ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, S, S);
+          const out = c.toDataURL('image/jpeg', 0.84);
+          URL.revokeObjectURL(url);
+          resolve(out);
+        } catch (e) { URL.revokeObjectURL(url); reject(new Error('ছবিটি প্রসেস করা যায়নি।')); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ছবিটি খোলা যায়নি। অন্য ছবি চেষ্টা করো।')); };
+      img.src = url;
+    });
+  }
+
   /* ---------------- data ---------------- */
   async function loadGroups() {
     if (!state.user) return;
@@ -64,7 +96,7 @@
     const role = g.myRole === 'leader' ? 'লিডার' : g.myRole === 'co-leader' ? 'কো-লিডার' : 'সদস্য';
     return `<div class="group-card">
       <div class="group-card-top">
-        <span class="group-avatar sm">${ico('group')}</span>
+        ${groupAvatarHTML(g, 'sm')}
         <div class="group-card-title"><b>${esc(g.name)}</b><small>${esc(g.type)} · লিডার ${esc(g.leaderName)}</small></div>
         <span class="role-pill ${g.myRole === 'leader' ? 'leader' : g.myRole === 'co-leader' ? 'co' : ''}">${ico(g.myRole === 'leader' ? 'crown' : g.myRole === 'co-leader' ? 'shield' : 'users')} ${role}</span>
       </div>
@@ -180,7 +212,10 @@
       <div class="card group-hero">
         <div class="group-top">
           <button type="button" class="icon-btn" data-gact="back" title="সব গ্রুপ" aria-label="সব গ্রুপ">${ico('arrow', 'flip')}</button>
-          <span class="group-avatar">${ico('group')}</span>
+          <span class="group-avatar-wrap">
+            ${groupAvatarHTML(g)}
+            ${g.isStaff ? `<button type="button" class="group-logo-edit" data-gact="logo" title="${g.logo ? 'গ্রুপের লোগো বদলাও' : 'গ্রুপের লোগো যোগ করো'}" aria-label="${g.logo ? 'গ্রুপের লোগো বদলাও' : 'গ্রুপের লোগো যোগ করো'}">${ico('image')}</button>` : ''}
+          </span>
           <div class="group-title">
             <h2>${esc(g.name)}</h2>
             <p>${esc(g.type)} · লিডার ${esc(g.leader.name)}${g.coLeaders.length ? ' · কো-লিডার ' + esc(g.coLeaders.map((c) => c.name).join(', ')) : ''}</p>
@@ -204,6 +239,7 @@
         </div>
         <div class="group-actions">
           <button type="button" class="btn btn-primary" data-gact="contribute" data-uid="${FQ.u().id}">${ico('plus')} নিজের জমা যোগ করো</button>
+          ${g.isStaff ? `<button type="button" class="btn btn-soft" data-gact="logo">${ico('image')} ${g.logo ? 'লোগো বদলাও' : 'লোগো যোগ করো'}</button>` : ''}
           ${g.isStaff ? `<button type="button" class="btn btn-soft" data-gact="contribute">${ico('users')} সদস্যের হয়ে জমা</button>` : ''}
           ${g.isStaff ? `<button type="button" class="btn btn-ghost" data-gact="goal">${ico('target')} নতুন লক্ষ্য</button>` : ''}
           ${g.isLeader ? `<button type="button" class="btn btn-ghost" data-gact="pdf">${ico('download')} PDF ডাউনলোড</button>` : ''}
@@ -406,6 +442,56 @@
     });
   }
 
+  function openGroupLogo() {
+    const g = state.group;
+    if (!g) return;
+    if (!g.isStaff) { toast('গ্রুপের লোগো শুধু লিডার বা কো-লিডার বদলাতে পারেন।', 'error', 3000); return; }
+    let logo = g.logo || '';
+    const form = openModal({
+      title: logo ? 'গ্রুপের লোগো বদলাও' : 'গ্রুপের লোগো যোগ করো',
+      submitLabel: 'সেভ করো',
+      body: `
+        <p class="lead">গ্রুপের ছবি বা লোগো আপলোড করো। গ্রুপ কার্ড ও গ্রুপ পাতায় সব সদস্য এই ছবি দেখতে পাবে।</p>
+        <div class="group-logo-pick">
+          <span class="group-logo-preview" id="groupLogoPreview"></span>
+          <div class="group-logo-actions">
+            <label class="btn btn-soft btn-sm group-logo-upload">${ico('image')} ছবি বাছো<input type="file" id="groupLogoFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <button type="button" class="btn btn-ghost btn-sm" data-glogo="clear">${ico('trash')} লোগো মুছে ফেলো</button>
+            <small class="group-logo-hint">বর্গাকার ছবি সবচেয়ে ভালো দেখায় · সর্বোচ্চ ৮ MB</small>
+          </div>
+        </div>`,
+      onSubmit: async (f) => {
+        const res = await groupPost(`/api/groups/${g.id}/logo`, { logo }, logo ? 'গ্রুপের লোগো সেভ হয়েছে!' : 'গ্রুপের লোগো মুছে ফেলা হয়েছে!', f.querySelector('#modalSubmit'));
+        if (res) return false;
+        return true;
+      },
+    });
+    if (!form) return;
+    const preview = $('#groupLogoPreview', form);
+    const drawPreview = () => {
+      preview.innerHTML = logo ? `<img src="${esc(logo)}" alt="">` : ico('group');
+      preview.classList.toggle('has-logo', !!logo);
+    };
+    drawPreview();
+    form.addEventListener('click', (ev) => {
+      const clr = ev.target.closest('[data-glogo="clear"]');
+      if (clr) { logo = ''; drawPreview(); toast('লোগো মুছে ফেলা হয়েছে — সেভ করো।', 'info', 2200); }
+    });
+    const file = $('#groupLogoFile', form);
+    if (file) file.addEventListener('change', async () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      try {
+        logo = await compressGroupLogo(f);
+        drawPreview();
+        toast('নতুন লোগো তৈরি — এখন “সেভ করো” চাপো।', 'success', 2200);
+      } catch (ex) {
+        toast(ex.message || 'ছবি আপলোড হয়নি।', 'error', 3000);
+      }
+      file.value = '';
+    });
+  }
+
   /* ---------------- clipboard ---------------- */
   async function copyText(text, okMsg) {
     try {
@@ -462,6 +548,7 @@
     if (a === 'copy-link' && g) { copyText(inviteLink(g.code), 'ইনভাইট লিংক কপি হয়েছে!'); return true; }
     if (!g) return true;
     if (a === 'contribute') { openContribute(gb.dataset.uid || null); return true; }
+    if (a === 'logo') { openGroupLogo(); return true; }
     if (a === 'reason') { openReason(gb.dataset.uid || null); return true; }
     if (a === 'goal') { openGroupGoal(); return true; }
     if (a === 'fund') { openFundGoal(gb.dataset.gid); return true; }

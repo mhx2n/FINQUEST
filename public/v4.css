@@ -642,6 +642,29 @@
 :root[data-theme="light"] .emote-opt.active{background:#e6f7d4!important;border-color:#267000!important;box-shadow:0 0 0 2px rgba(38,112,0,.2)!important}
 
 /* ================================================================
+   v7 — light-mode fixes + clickable home cards + group logo
+   ================================================================ */
+/* light: readable numbers inside chips (home hero “মিশন ১/৪” etc.) */
+:root[data-theme="light"] .chip b{color:inherit!important}
+:root[data-theme="light"] .hero-chips .chip b,
+:root[data-theme="light"] .hero-card .chip b{color:inherit!important}
+:root[data-theme="light"] .chip-lime b,
+:root[data-theme="light"] .hero-card .chip.chip-lime b{color:#1c5a00!important}
+:root[data-theme="light"] .chip-streak b{color:#7a4900!important}
+/* light: clickable home card arrows */
+:root[data-theme="light"] .stat-go{background:#f1f6fd!important;border-color:rgba(13,34,70,.16)!important;color:#2b3955!important}
+:root[data-theme="light"] .stat-card:hover .stat-go,
+:root[data-theme="light"] .stat-card:focus-visible .stat-go{color:#06210a!important;background:linear-gradient(135deg,#8fe33a,#3fd3a0)!important;border-color:transparent!important}
+:root[data-theme="light"] .mission-go{color:#50607c!important}
+:root[data-theme="light"] .mission:hover .mission-go{color:#267000!important}
+/* group logo: light mode */
+:root[data-theme="light"] .group-avatar.has-logo{background:#ffffff!important;border-color:rgba(13,34,70,.18)!important}
+:root[data-theme="light"] .group-logo-edit{border-color:#ffffff!important}
+:root[data-theme="light"] .group-logo-pick{background:#f7fafe!important;border-color:rgba(13,34,70,.14)!important}
+:root[data-theme="light"] .group-logo-preview{background:#e6f7d4!important;border-color:rgba(38,112,0,.3)!important;color:#1c5a00!important}
+:root[data-theme="light"] .group-logo-preview.has-logo{background:#ffffff!important}
+
+/* ================================================================
    v6 — bilingual language switch (Bangla / English)
    ================================================================ */
 .icon-btn.lang-toggle{

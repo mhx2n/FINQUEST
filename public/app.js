@@ -613,11 +613,30 @@
   /* ================================================================
      DASHBOARD
      ================================================================ */
+  /* Greeting follows Bangladesh (Asia/Dhaka) time, all day parts */
+  function greetingPeriod(h) {
+    const hr = ((Number(h) % 24) + 24) % 24;
+    if (hr >= 4 && hr < 6) return 'শুভ ভোর';
+    if (hr >= 6 && hr < 12) return 'শুভ সকাল';
+    if (hr >= 12 && hr < 16) return 'শুভ দুপুর';
+    if (hr >= 16 && hr < 18) return 'শুভ বিকাল';
+    if (hr >= 18 && hr < 20) return 'শুভ সন্ধ্যা';
+    if (hr >= 20 && hr < 24) return 'শুভ রাত';
+    return 'শুভ গভীর রাত';
+  }
   function greetingText() {
-    const h = dhakaHour();
-    const part = h >= 5 && h < 12 ? 'শুভ সকাল' : h >= 12 && h < 16 ? 'শুভ দুপুর' : h >= 16 && h < 19 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
+    const part = greetingPeriod(dhakaHour());
     const first = (u().name || '').trim().split(/\s+/)[0] || 'বন্ধু';
     return `${part}, ${first}!`;
+  }
+  function refreshGreeting() {
+    if (!state.user) return;
+    const g = $('#greeting');
+    if (g) g.textContent = greetingText();
+    const d = $('#dashDate');
+    if (d) {
+      try { d.textContent = new Intl.DateTimeFormat(isEN() ? 'en-GB' : 'bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: DHAKA_TZ }).format(new Date()); } catch (_) { /* ignore */ }
+    }
   }
 
   function monthStats(m) {
@@ -646,10 +665,10 @@
     const clearedCount = u().debts.filter((d) => debtRemaining(d) <= 0).length;
     const debtP = pending === 0 ? 1 : Math.max(0, 1 - pending / Math.max(1, u().debts.length));
     return [
-      { icon: '🌱', title: 'সঞ্চয়ের বীজ', desc: `এই মাসে ${fmtMoney(saveTarget)} জমাও`, p: Math.min(1, saveP), done: saveP >= 1, xp: 30 },
-      { icon: '🛡️', title: 'খরচের লাগাম', desc: ms.income > 0 ? 'আয়ের ৭০%-এর নিচে খরচ রাখো' : 'আগে এই মাসের আয় যোগ করো', p: ms.income > 0 ? expenseP : 0, done: ms.income > 0 && ms.expense <= ms.income * 0.7, xp: 25 },
-      { icon: '🎯', title: 'লক্ষ্যে প্রথম ধাপ', desc: 'এই মাসে কোনো লক্ষ্যে টাকা জমাও', p: goalP, done: goalP >= 1, xp: 20 },
-      { icon: '🕊️', title: 'ঋণমুক্তির পথ', desc: pending === 0 ? (clearedCount ? 'সব ধার শোধ — দুর্দান্ত!' : 'কোনো বকেয়া ধার নেই') : `${pl(pending)}টি ধার এখনো বকেয়া`, p: debtP, done: pending === 0, xp: 40 },
+      { icon: '🌱', title: 'সঞ্চয়ের বীজ', desc: `এই মাসে ${fmtMoney(saveTarget)} জমাও`, p: Math.min(1, saveP), done: saveP >= 1, xp: 30, tab: 'goals' },
+      { icon: '🛡️', title: 'খরচের লাগাম', desc: ms.income > 0 ? 'আয়ের ৭০%-এর নিচে খরচ রাখো' : 'আগে এই মাসের আয় যোগ করো', p: ms.income > 0 ? expenseP : 0, done: ms.income > 0 && ms.expense <= ms.income * 0.7, xp: 25, tab: 'expenses' },
+      { icon: '🎯', title: 'লক্ষ্যে প্রথম ধাপ', desc: 'এই মাসে কোনো লক্ষ্যে টাকা জমাও', p: goalP, done: goalP >= 1, xp: 20, tab: 'goals' },
+      { icon: '🕊️', title: 'ঋণমুক্তির পথ', desc: pending === 0 ? (clearedCount ? 'সব ধার শোধ — দুর্দান্ত!' : 'কোনো বকেয়া ধার নেই') : `${pl(pending)}টি ধার এখনো বকেয়া`, p: debtP, done: pending === 0, xp: 40, tab: 'debts' },
     ];
   }
 
@@ -663,10 +682,7 @@
     const missions = missionsFor(m);
     const doneCount = missions.filter((x) => x.done).length;
 
-    try {
-      $('#dashDate').textContent = new Intl.DateTimeFormat(isEN() ? 'en-GB' : 'bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: DHAKA_TZ }).format(new Date());
-    } catch (_) { $('#dashDate').textContent = ''; }
-    $('#greeting').textContent = greetingText();
+    refreshGreeting();
 
     $('#dashHero').innerHTML = `
       <div class="hero-card">
@@ -695,19 +711,20 @@
       </div>`;
 
     const cards = [
-      { label: 'এ মাসের আয়', value: ms.income, icon: 'coins', tone: 'mint', meta: incomeEntries(m).length ? `${pl(incomeEntries(m).length)}টি উৎস থেকে` : esc(monthLabel(m)) },
-      { label: 'এ মাসের খরচ', value: ms.expense, icon: 'receipt', tone: 'coral', meta: ms.income > 0 ? `আয়ের ${pl(Math.round((ms.expense / ms.income) * 100))}%` : `${pl(ms.expList.length)}টি খরচ` },
-      { label: 'হাতে আছে', value: Math.max(0, ms.remaining), icon: 'wallet', tone: 'lime', meta: ms.remaining < 0 ? 'খরচ আয় ছাড়িয়ে গেছে!' : 'আয় − খরচ − সঞ্চয়' },
-      { label: 'মোট সঞ্চয়', value: savingBalance(), icon: 'piggy', tone: 'cyan', meta: `এ মাসে ${fmtMoney(ms.deposits)} জমা` },
-      { label: 'পাবে', value: debtRemainSum('lent'), icon: 'handshake', tone: 'violet', meta: `${pl(debtsOf('lent').length)}টি ধারের হিসাব` },
-      { label: 'দিতে হবে', value: debtRemainSum('borrowed'), icon: 'pin', tone: 'amber', meta: `${pl(debtsOf('borrowed').length)}টি ধারের হিসাব` },
+      { label: 'এ মাসের আয়', value: ms.income, icon: 'coins', tone: 'mint', tab: 'expenses', goto: 'আয় ও খরচ পাতায় যাও', meta: incomeEntries(m).length ? `${pl(incomeEntries(m).length)}টি উৎস থেকে` : esc(monthLabel(m)) },
+      { label: 'এ মাসের খরচ', value: ms.expense, icon: 'receipt', tone: 'coral', tab: 'expenses', goto: 'আয় ও খরচ পাতায় যাও', meta: ms.income > 0 ? `আয়ের ${pl(Math.round((ms.expense / ms.income) * 100))}%` : `${pl(ms.expList.length)}টি খরচ` },
+      { label: 'হাতে আছে', value: Math.max(0, ms.remaining), icon: 'wallet', tone: 'lime', tab: 'expenses', goto: 'আয় ও খরচ পাতায় যাও', meta: ms.remaining < 0 ? 'খরচ আয় ছাড়িয়ে গেছে!' : 'আয় − খরচ − সঞ্চয়' },
+      { label: 'মোট সঞ্চয়', value: savingBalance(), icon: 'piggy', tone: 'cyan', tab: 'goals', goto: 'সঞ্চয় ও লক্ষ্য পাতায় যাও', meta: `এ মাসে ${fmtMoney(ms.deposits)} জমা` },
+      { label: 'পাবে', value: debtRemainSum('lent'), icon: 'handshake', tone: 'violet', tab: 'debts', goto: 'ধার-দেনা পাতায় যাও', meta: `${pl(debtsOf('lent').length)}টি ধারের হিসাব` },
+      { label: 'দিতে হবে', value: debtRemainSum('borrowed'), icon: 'pin', tone: 'amber', tab: 'debts', goto: 'ধার-দেনা পাতায় যাও', meta: `${pl(debtsOf('borrowed').length)}টি ধারের হিসাব` },
     ];
     $('#dashStats').innerHTML = cards.map((c, i) => `
-      <div class="stat-card tone-${c.tone}" style="animation-delay:${i * 45}ms">
+      <button type="button" class="stat-card tone-${c.tone}" data-tab="${c.tab}" title="${c.goto}" style="animation-delay:${i * 45}ms">
         <div class="stat-top"><span class="stat-ico">${ico(c.icon)}</span><span class="stat-label">${c.label}</span></div>
         <div class="stat-value" data-cu="${c.value}">${fmtMoney(c.value)}</div>
         <div class="stat-meta">${c.meta}</div>
-      </div>`).join('');
+        <span class="stat-go" aria-hidden="true">${ico('arrow')}</span>
+      </button>`).join('');
 
     // month story
     const maxVal = Math.max(ms.income, ms.expense, Math.max(0, ms.netSaving), 1);
@@ -746,7 +763,7 @@
         <span class="pill ${doneCount === missions.length ? 'lime' : ''}">${pl(doneCount)}/${pl(missions.length)} সম্পন্ন</span>
       </div>
       ${missions.map((x) => `
-        <div class="mission ${x.done ? 'done' : ''}">
+        <button type="button" class="mission ${x.done ? 'done' : ''}" data-tab="${x.tab || 'goals'}">
           <span class="mission-ico">${x.done ? '✓' : x.icon}</span>
           <div class="mission-body">
             <b>${x.title}</b>
@@ -754,7 +771,8 @@
             ${!x.done && x.p > 0 ? `<div class="mini-bar"><i style="width:${Math.round(x.p * 100)}%"></i></div>` : ''}
           </div>
           <span class="mission-xp">${x.done ? 'সম্পন্ন' : '+' + pl(x.xp) + ' XP'}</span>
-        </div>`).join('')}`;
+          <span class="mission-go" aria-hidden="true">${ico('arrow')}</span>
+        </button>`).join('')}`;
 
     // recent transactions
     const tx = [];
@@ -1540,6 +1558,8 @@
       const res = await api('/api/me');
       state.user = res.user;
     } catch (_) { state.user = null; }
+    setInterval(refreshGreeting, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshGreeting(); });
     try {
       const res = await api('/api/announcement');
       state.announcement = res.announcement;

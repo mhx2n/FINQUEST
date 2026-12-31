@@ -227,3 +227,20 @@ Object.assign(window.FQ_EN, {
 Object.assign(window.FQ_EN, {
 "চাঁদার ধরন: {0} · {1} প্রতি সদস্য": "Fee type: {0} · {1} per member"
 });
+
+Object.assign(window.FQ_EN, {
+"গ্রুপের লোগো যোগ করো": "Add group logo",
+"গ্রুপের লোগো বদলাও": "Change group logo",
+"গ্রুপের লোগো সেভ হয়েছে!": "Group logo saved!",
+"গ্রুপের লোগো মুছে ফেলা হয়েছে!": "Group logo removed!",
+"গ্রুপের লোগো শুধু লিডার বা কো-লিডার বদলাতে পারেন।": "Only the leader or co-leader can change the group logo.",
+"লোগো যোগ করো": "Add logo",
+"লোগো বদলাও": "Change logo",
+"লোগো মুছে ফেলো": "Remove logo",
+"ছবি বাছো": "Choose photo",
+"গ্রুপের ছবি বা লোগো আপলোড করো। গ্রুপ কার্ড ও গ্রুপ পাতায় সব সদস্য এই ছবি দেখতে পাবে।": "Upload a group photo or logo. All members will see it on the group card and group page.",
+"বর্গাকার ছবি সবচেয়ে ভালো দেখায় · সর্বোচ্চ ৮ MB": "Square photos look best · up to 8 MB",
+"আয় ও খরচ পাতায় যাও": "Go to Income & expenses",
+"সঞ্চয় ও লক্ষ্য পাতায় যাও": "Go to Savings & goals",
+"ধার-দেনা পাতায় যাও": "Go to Debts"
+});

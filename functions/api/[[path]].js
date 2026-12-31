@@ -261,7 +261,7 @@ function normalizeAvatar(v) {
 function groupSummary(db, g, me) {
   const collected = round2(g.contributions.reduce((s, c) => s + c.amount, 0));
   return {
-    id: g.id, name: g.name, type: g.type, desc: g.desc || '', code: g.code,
+    id: g.id, name: g.name, type: g.type, desc: g.desc || '', logo: g.logo || '', code: g.code,
     cycle: g.cycle, amount: g.amount || 0, members: g.members.length,
     collected, goals: g.goals.length,
     myRole: g.leaderId === me.id ? 'leader' : (g.coLeaders || []).includes(me.id) ? 'co-leader' : 'member',
@@ -291,7 +291,7 @@ function groupDetail(db, g, me) {
   const thisPeriod = round2(g.contributions.filter((c) => periodKeyFor(g.cycle, c.date) === periodKey).reduce((s, c) => s + c.amount, 0));
   const ranking = members.slice().sort((a, b) => b.totalPaid - a.totalPaid || a.name.localeCompare(b.name)).map((m, i) => ({ userId: m.id, name: m.name, avatar: m.avatar || '', total: m.totalPaid, rank: i + 1 }));
   return {
-    id: g.id, name: g.name, type: g.type, desc: g.desc || '', code: g.code, cycle: g.cycle, amount: g.amount || 0,
+    id: g.id, name: g.name, type: g.type, desc: g.desc || '', logo: g.logo || '', code: g.code, cycle: g.cycle, amount: g.amount || 0,
     leaderId: g.leaderId, isLeader, isStaff, myRole: isLeader ? 'leader' : isStaff ? 'co-leader' : 'member',
     cycleLabel: g.cycle === 'weekly' ? 'সাপ্তাহিক' : 'মাসিক', periodKey,
     createdAt: g.createdAt, updatedAt: g.updatedAt,
@@ -575,7 +575,7 @@ async function apiUser(request, pathname, db, store) {
     const nowIso = now();
     const g = {
       id: uid('grp'), name, type, desc, code: groupCode(db), cycle, amount, leaderId: user.id,
-      coLeaders: [], members: [{ userId: user.id, joinedAt: nowIso }], contributions: [], goals: [], dueNotes: [],
+      coLeaders: [], members: [{ userId: user.id, joinedAt: nowIso }], contributions: [], goals: [], dueNotes: [], logo: '',
       createdAt: nowIso, updatedAt: nowIso,
     };
     db.groups.push(g);
@@ -611,6 +611,22 @@ async function apiUser(request, pathname, db, store) {
     const touchGroup = () => { g.updatedAt = now(); store.dirty = true; };
 
     if (method === 'GET' && action === '') return json({ group: groupDetail(db, g, user) });
+
+    if (method === 'POST' && action === 'logo') {
+      if (!isStaff) return json({ error: 'গ্রুপের লোগো শুধু লিডার বা কো-লিডার বদলাতে পারেন।' }, 403);
+      const body = await readBody(request);
+      const raw = body.logo;
+      let logo = '';
+      if (raw !== '' && raw !== null && raw !== undefined) {
+        if (typeof raw !== 'string' || !/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(raw) || raw.length > 240000) {
+          return json({ error: 'লোগো ছবি সঠিক নয়। ছোট একটি ছবি বাছো।' }, 400);
+        }
+        logo = raw;
+      }
+      g.logo = logo;
+      touchGroup();
+      return json({ group: groupDetail(db, g, user), award: { xp: 0, leveledUp: false, level: levelFor(user.xp) } });
+    }
 
     if (method === 'POST' && action === 'contribution') {
       const body = await readBody(request);
