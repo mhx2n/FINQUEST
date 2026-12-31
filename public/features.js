@@ -388,7 +388,7 @@
     const medal = l.rank === 1 ? 'gold' : l.rank === 2 ? 'silver' : l.rank === 3 ? 'bronze' : '';
     return `<div class="rank-row ${l.isMe ? 'me' : ''} ${medal}">
       <span class="rank-num r${l.rank <= 3 ? l.rank : ''}">${l.rank <= 3 ? ico(l.rank === 1 ? 'crown' : 'trophy') : ''}${bn(l.rank)}</span>
-      <span class="rank-avatar">${esc((l.name || '?').trim().charAt(0).toUpperCase())}</span>
+      <span class="rank-avatar">${window.__fqAvatarInner ? window.__fqAvatarInner(l) : esc((l.name || '?').trim().charAt(0).toUpperCase())}</span>
       <div class="rank-main"><b>${esc(l.name)} ${l.isMe ? '<em class="you-tag">তুমি</em>' : ''}</b><small>${esc(FQ.levelTitle(l.level))} · লেভেল ${pl(l.level)} · স্ট্রিক ${pl(l.streak || 0)} দিন</small></div>
       <span class="rank-xp">${bn(l.xp)} <small>XP</small></span>
     </div>`;
@@ -428,7 +428,7 @@
         ${podium.length ? `<div class="podium">${order.filter(Boolean).map((l) => `
           <div class="podium-item p${l.rank} ${l.isMe ? 'me' : ''}" title="${esc(l.name)} · ${bn(l.xp)} XP">
             <span class="podium-crown">${l.rank === 1 ? ico('crown') : ico('trophy')}</span>
-            <span class="rank-avatar big">${esc((l.name || '?').trim().charAt(0).toUpperCase())}</span>
+            <span class="rank-avatar big">${window.__fqAvatarInner ? window.__fqAvatarInner(l) : esc((l.name || '?').trim().charAt(0).toUpperCase())}</span>
             <b>${esc(l.name)}${l.isMe ? ' <em class="you-tag">তুমি</em>' : ''}</b>
             <small>লেভেল ${pl(l.level)}</small>
             <span class="podium-xp">${bn(l.xp)} XP</span>

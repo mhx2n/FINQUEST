@@ -117,7 +117,7 @@
         return order[a.role] - order[b.role] || b.totalPaid - a.totalPaid;
       }).map((m) => `
         <div class="gm-row ${m.id === meId ? 'me' : ''}">
-          <span class="gm-avatar">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>
+          <span class="gm-avatar">${window.__fqAvatarInner ? window.__fqAvatarInner(m) : esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>
           <div class="gm-main">
             <b>${esc(m.name)} ${m.id === meId ? '<em class="you-tag">তুমি</em>' : ''} ${rolePill(m.role)}</b>
             <small>এই ${cycleWord(g)}ে ${fmtMoney(m.paidThis)} · মোট জমা ${fmtMoney(m.totalPaid)}${m.due > 0 ? ` · <span class="due-txt">বাকি ${fmtMoney(m.due)}</span>` : (g.amount > 0 ? ' · <span class="ok-txt">✓ পরিশোধ</span>' : '')}</small>
@@ -135,7 +135,7 @@
     if (!g.contributions.length) return `<div class="empty"><span class="empty-ico">${ico('receipt')}</span><b>এখনো কোনো টাকা জমা হয়নি</b><small>সদস্যরা টাকা দিলে “জমা” বাটনে চাপ দিয়ে এখানে যোগ করো — কে কত দিয়েছে তার হিসাব থাকবে।</small></div>`;
     return `<div class="gc-list">${g.contributions.map((c) => `
       <div class="gc-row">
-        <span class="gm-avatar">${esc((c.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <span class="gm-avatar">${window.__fqAvatarInner ? window.__fqAvatarInner(c) : esc((c.name || '?').trim().charAt(0).toUpperCase())}</span>
         <div class="gc-main">
           <b>${esc(c.name)} <span class="gc-amt">+${fmtMoney(c.amount)}</span></b>
           <small>${esc(dateLabel(c.date))} · ${esc(c.method)}${c.note ? ' · ' + esc(c.note) : ''}</small>
@@ -166,7 +166,7 @@
     return `<div class="gr-list">${g.ranking.map((r) => `
       <div class="gr-row ${r.rank <= 3 ? 'top' + r.rank : ''} ${r.userId === FQ.u().id ? 'me' : ''}">
         <span class="rank-num r${r.rank <= 3 ? r.rank : ''}">${r.rank <= 3 ? ico(r.rank === 1 ? 'crown' : 'trophy') : ''}${bn(r.rank)}</span>
-        <span class="gm-avatar">${esc((r.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <span class="gm-avatar">${window.__fqAvatarInner ? window.__fqAvatarInner(r) : esc((r.name || '?').trim().charAt(0).toUpperCase())}</span>
         <div class="gr-main"><b>${esc(r.name)}${r.userId === FQ.u().id ? ' <em class="you-tag">তুমি</em>' : ''}</b><div class="bar"><div class="bar-fill lime" style="width:${Math.max(3, Math.round((r.total / top) * 100))}%"></div></div></div>
         <span class="gr-amt">${fmtMoney(r.total)}</span>
       </div>`).join('')}</div>`;

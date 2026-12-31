@@ -109,6 +109,8 @@
     flag: '<path d="M5 21V4m0 0h11l-2 3.5L16 11H5"/>',
     users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3 2.6-5 6-5s6 2 6 5M16 5.6a2.6 2.6 0 0 1 0 5M17 14.3c2.5.4 4 2.1 4 4.7"/>',
     coins: '<ellipse cx="12" cy="6.5" rx="7.5" ry="3"/><path d="M4.5 6.5v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-5M4.5 11.5v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-5"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4 4 2-2 5 5"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>',
   };
   const ico = (name, cls = '') => `<svg viewBox="0 0 24 24" class="ico ${cls}" aria-hidden="true">${ICONS[name] || ICONS.sparkles}</svg>`;
   const dateLabel = (iso) => {
@@ -575,7 +577,16 @@
   function renderTopbar() {
     const user = u();
     $('#streakChip').innerHTML = `🔥 <b>${pl(user.streak?.count || 0)}</b>`;
-    $('#avatarInitial').textContent = (user.name || 'F').trim().charAt(0).toUpperCase();
+    const avaInner = window.__fqAvatarInner ? window.__fqAvatarInner(user) : esc((user.name || 'F').trim().charAt(0).toUpperCase());
+    const avaEl = $('#avatarInitial');
+    if (avaEl) avaEl.innerHTML = avaInner;
+    const avaBtn = $('#profileBtn');
+    if (avaBtn) {
+      const has = !!(user.avatar);
+      avaBtn.classList.toggle('has-custom', has);
+      avaBtn.classList.toggle('has-emj', has && String(user.avatar).startsWith('emj:'));
+      avaBtn.title = 'প্রোফাইল — ' + (user.name || '');
+    }
     $('#monthPicker').value = state.month;
     const yearSel = $('#yearPicker');
     const years = new Set([thisYear(), state.year]);
@@ -1304,6 +1315,7 @@
   }
 
   function openProfile() {
+    if (typeof window.__fqOpenProfileV4 === 'function') { window.__fqOpenProfileV4(); return; }
     const user = u();
     const lv = Math.floor((user.xp || 0) / XP_PER_LEVEL) + 1;
     openModal({

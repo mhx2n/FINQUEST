@@ -33,6 +33,7 @@
     { id: 'none', n: 'ক্লাসিক' }, { id: 'crown', n: 'রাজা' }, { id: 'glasses', n: 'চশমা' },
     { id: 'cap', n: 'ক্যাপ' }, { id: 'headphones', n: 'হেডফোন' }, { id: 'bow', n: 'বো টাই' },
     { id: 'flower', n: 'ফুল' }, { id: 'star', n: 'স্টার' }, { id: 'halo', n: 'হ্যালো' }, { id: 'tie', n: 'মাফলার' },
+    { id: 'party', n: 'পার্টি হ্যাট' }, { id: 'sprout', n: 'স্প্রাউট' }, { id: 'wizard', n: 'জাদুকর' }, { id: 'medal', n: 'মেডেল' },
   ];
   const MASCOT_TOTAL = PALETTES.length * LOOKS.length;
 
@@ -65,6 +66,14 @@
         return `<ellipse cx="70" cy="10" rx="25" ry="6.5" fill="none" stroke="${gold}" stroke-width="4.5" opacity=".95"/>`;
       case 'tie':
         return `<path d="M44 98c6 10 14 14 26 14s20-4 26-14c2 12-6 20-26 20s-28-8-26-20Z" fill="${P.g2}" stroke="#0a1226" stroke-opacity=".25" stroke-width="2"/><path d="M60 116l-4 16 10 6 10-6-4-16Z" fill="${P.g3}" stroke="#0a1226" stroke-opacity=".25" stroke-width="2"/>`;
+      case 'party':
+        return `<g transform="rotate(14 70 36)"><path d="M70 2 50 38h40Z" fill="${P.g3}" stroke="#0a1226" stroke-opacity=".3" stroke-width="2" stroke-linejoin="round"/><path d="M61 22h18M56 30h28" stroke="#fff" stroke-opacity=".75" stroke-width="2.4" stroke-linecap="round"/><circle cx="70" cy="3" r="5" fill="${gold}" stroke="#8a5600" stroke-width="1.4"/></g>`;
+      case 'sprout':
+        return `<g class="fq-sprout"><path d="M70 36V20" stroke="#3fae4a" stroke-width="3.4" stroke-linecap="round"/><path d="M70 24c-2-10-12-13-18-11 1 9 8 14 18 11Z" fill="#5fd36a" stroke="#1c6a2c" stroke-opacity=".4" stroke-width="1.6"/><path d="M70 20c2-9 11-11 17-9-1 8-8 12-17 9Z" fill="#8ee66a" stroke="#1c6a2c" stroke-opacity=".4" stroke-width="1.6"/></g>`;
+      case 'wizard':
+        return `<g><path d="M42 38 70 4l28 34Z" fill="${P.g3}" stroke="#0a1226" stroke-opacity=".3" stroke-width="2" stroke-linejoin="round"/><path d="M36 40c10-6 58-6 68 0-4 4-10 5-16 5H52c-6 0-12-1-16-5Z" fill="${P.g2}" stroke="#0a1226" stroke-opacity=".25" stroke-width="2"/><path d="m70 12 1.6 4.2 4.4.4-3.4 2.8 1 4.4L70 21.4l-3.6 2.4 1-4.4-3.4-2.8 4.4-.4Z" fill="${gold}"/><circle cx="58" cy="27" r="2" fill="#fff" fill-opacity=".75"/><circle cx="82" cy="31" r="1.6" fill="#fff" fill-opacity=".75"/></g>`;
+      case 'medal':
+        return `<g class="fq-medal"><path d="M56 36 50 62M84 36l6 26" stroke="#ff7a5c" stroke-width="5" stroke-linecap="round"/><circle cx="70" cy="112" r="10" fill="${gold}" stroke="#8a5600" stroke-width="2"/><path d="m70 106 1.8 3.8 4.2.6-3 3 .7 4.2-3.7-2-3.7 2 .7-4.2-3-3 4.2-.6Z" fill="#8a5600"/></g>`;
       default:
         return '';
     }
@@ -83,9 +92,23 @@
       <ellipse cx="70" cy="151" rx="38" ry="6" fill="rgba(0,0,0,.32)"/>
       <path d="M40 130h16v9a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6Z" fill="${P.body2}" stroke="${P.g2}" stroke-opacity=".4" stroke-width="2"/>
       <path d="M84 130h16v9a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6Z" fill="${P.body2}" stroke="${P.g2}" stroke-opacity=".4" stroke-width="2"/>
+      <g class="fq-arm fq-arm-l">
+        <path d="M30 94C16 98 11 108 15 118" fill="none" stroke="url(#${g1})" stroke-width="6.5" stroke-linecap="round"/>
+        <circle cx="16" cy="121" r="7.5" fill="url(#${g1})" stroke="#0a1226" stroke-opacity=".22" stroke-width="1.6"/>
+        <circle cx="14" cy="119" r="2.2" fill="#fff" fill-opacity=".7"/>
+      </g>
+      <g class="fq-arm fq-arm-r">
+        <path d="M110 92C126 88 133 76 130 62" fill="none" stroke="url(#${g1})" stroke-width="6.5" stroke-linecap="round"/>
+        <circle cx="129" cy="56" r="8" fill="url(#${g1})" stroke="#0a1226" stroke-opacity=".22" stroke-width="1.6"/>
+        <circle cx="126.5" cy="53.5" r="2.4" fill="#fff" fill-opacity=".75"/>
+        <path d="M124 59c2 1.6 5 1.6 7 0" fill="none" stroke="#0a1226" stroke-opacity=".4" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
       <g class="fq-head">
         ${look === 'halo' ? lookSVG('halo', P) : ''}
-        ${look === 'star' ? lookSVG('star', P) : `<path d="M70 26V38" stroke="${P.accent}" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="21" r="6" fill="${P.accent}"/>`}
+        ${look === 'star' ? lookSVG('star', P) : ['sprout', 'wizard', 'party'].includes(look) ? '' : `<path d="M70 26V38" stroke="${P.accent}" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="21" r="6" fill="${P.accent}"/>`}
+        ${look === 'sprout' ? lookSVG('sprout', P) : ''}
+        ${look === 'party' ? lookSVG('party', P) : ''}
+        ${look === 'wizard' ? lookSVG('wizard', P) : ''}
         ${look === 'crown' ? lookSVG('crown', P) : ''}
         <rect x="26" y="36" width="88" height="88" rx="30" fill="url(#${bd})" stroke="url(#${g1})" stroke-width="3.5"/>
         <path d="M70 44 97 73 70 102 43 73Z" fill="none" stroke="${P.accent}" stroke-opacity=".22" stroke-width="1.5"/>
@@ -103,6 +126,7 @@
         ${look === 'flower' ? lookSVG('flower', P) : ''}
         ${look === 'bow' ? lookSVG('bow', P) : ''}
         ${look === 'tie' ? lookSVG('tie', P) : ''}
+        ${look === 'medal' ? lookSVG('medal', P) : ''}
       </g>
     </svg>`;
   }
@@ -435,6 +459,150 @@
   }
 
   /* ================================================================
+     CUSTOM AVATAR + PROFILE EDITOR
+     ================================================================ */
+  const AVATAR_EMOJIS = [
+    '🦊', '🐼', '🐨', '🐯', '🦁', '🐸', '🐰', '🐹', '🐧', '🦉', '🐙', '🦄',
+    '🐝', '🦋', '🐳', '🐢', '🦖', '🐬', '🦩', '🤖', '👾', '🎃', '🦸', '🧙',
+    '🌻', '🌵', '🍀', '🌈', '🌙', '⭐', '🌟', '🔥', '💎', '⚡', '🌊', '🍁',
+    '🚀', '🎯', '🏆', '👑', '🎓', '💼', '💡', '📚', '✏️', '🎨', '🎸', '🎧',
+    '☕', '🍩', '🧁', '🎁', '🍉', '🪄', '🧠', '🛡️', '🧭', '🔮', '🎲', '🃏',
+    '📷', '💚', '🫶', '🪐',
+  ];
+
+  function avatarInner(obj) {
+    const av = typeof obj === 'string' ? obj : (obj && obj.avatar) || '';
+    const name = typeof obj === 'string' ? '' : (obj && obj.name) || '';
+    if (av && av.startsWith('emj:')) return `<span class="fq-ava-emj">${esc(av.slice(4))}</span>`;
+    if (av && av.startsWith('data:image/')) return `<img class="fq-ava-img" src="${esc(av)}" alt="">`;
+    return esc((name || 'F').trim().charAt(0).toUpperCase() || 'F');
+  }
+  window.__fqAvatarInner = avatarInner;
+
+  function syncTopbarAvatar() {
+    const user = u();
+    const el = $('#avatarInitial');
+    if (el) el.innerHTML = avatarInner(user);
+    const btn = $('#profileBtn');
+    if (btn) {
+      const has = !!(user && user.avatar);
+      btn.classList.toggle('has-custom', has);
+      btn.classList.toggle('has-emj', has && String(user.avatar).startsWith('emj:'));
+    }
+  }
+
+  function compressAvatar(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('ছবি ফাইল বাছো।')); return; }
+      if (file.size > 8 * 1024 * 1024) { reject(new Error('ছবিটি ৮ MB-এর ছোট হতে হবে।')); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const S = 192;
+          const c = document.createElement('canvas');
+          c.width = S; c.height = S;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, S, S);
+          const side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+          ctx.drawImage(img, ((img.naturalWidth || img.width) - side) / 2, ((img.naturalHeight || img.height) - side) / 2, side, side, 0, 0, S, S);
+          const out = c.toDataURL('image/jpeg', 0.84);
+          URL.revokeObjectURL(url);
+          resolve(out);
+        } catch (e) { URL.revokeObjectURL(url); reject(new Error('ছবিটি প্রসেস করা যায়নি।')); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ছবিটি খোলা যায়নি। অন্য ছবি চেষ্টা করো।')); };
+      img.src = url;
+    });
+  }
+
+  function openProfileV4() {
+    const user = u();
+    const lv = Math.floor((user.xp || 0) / FQ.XP_PER_LEVEL) + 1;
+    let avatar = user.avatar || '';
+    const form = openModal({
+      title: 'তোমার প্রোফাইল',
+      submitLabel: 'সেভ করো',
+      body: `
+        <div class="pf-head">
+          <span class="pf-ava" id="pfAvaPreview"></span>
+          <div class="pf-head-info">
+            <b>${esc(user.name)}</b>
+            <small>লেভেল ${pl(lv)} · ${esc(FQ.levelTitle(lv))} · ${bn(user.xp || 0)} XP</small>
+            <small>🔥 স্ট্রিক ${pl(user.streak?.count || 0)} দিন · সদস্য ${esc(dateLabel((user.createdAt || '').slice(0, 10)))}</small>
+          </div>
+        </div>
+        <label class="field"><span>নাম</span><input type="text" name="name" maxlength="40" value="${esc(user.name)}" required></label>
+        <label class="field"><span>ইমেইল</span><input type="email" value="${esc(user.email)}" disabled></label>
+        <div class="ava-sec">
+          <div class="ava-sec-head"><b>তোমার অ্যাভাটার</b><small>সব জায়গায় এই ছবি বা ইমোজি দেখা যাবে</small></div>
+          <div class="ava-actions">
+            <label class="btn btn-soft btn-sm ava-upload">${ico('image')} ছবি আপলোড করো<input type="file" id="pfAvaFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <button type="button" class="btn btn-ghost btn-sm" data-ava="init">${ico('user')} নামের অক্ষর</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="open-mascot">${ico('sparkles')} ফিনি সাজাও</button>
+          </div>
+          <div class="emote-label"><span>ইমোজি বাছো</span><small>${bn(AVATAR_EMOJIS.length)}টি — ছোঁয়া দিলেই নড়ে উঠবে</small></div>
+          <div class="emote-grid" role="group" aria-label="ইমোজি অ্যাভাটার">
+            ${AVATAR_EMOJIS.map((e, i) => `<button type="button" class="emote-opt ${('emj:' + e) === avatar ? 'active' : ''}" data-emj="${e}" style="animation-delay:${((i % 9) * 0.14).toFixed(2)}s" title="ইমোজি বাছো"><span>${e}</span></button>`).join('')}
+          </div>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="btn btn-ghost" data-action="open-levels">${ico('trophy')} সব লেভেল দেখো</button>
+          <button type="button" class="btn btn-ghost" data-action="logout">${ico('logout')} লগআউট</button>
+          <button type="button" class="btn btn-danger" data-action="open-reset">${ico('trash')} সব তথ্য রিসেট করো</button>
+        </div>`,
+      onSubmit: async (f) => {
+        const name = f.elements.name.value.trim();
+        if (name.length < 2) throw new Error('নাম কমপক্ষে ২ অক্ষরের হতে হবে।');
+        await modalMutate('/api/me', { method: 'PUT', body: { name, avatar }, success: 'প্রোফাইল আপডেট হয়েছে!' });
+        return false;
+      },
+    });
+    const preview = $('#pfAvaPreview', form);
+    const drawPreview = () => {
+      const nameInput = form.querySelector('input[name="name"]');
+      const nm = nameInput ? nameInput.value : user.name;
+      preview.innerHTML = avatarInner({ avatar, name: nm });
+      preview.classList.toggle('has-img', avatar.startsWith('data:image/'));
+      preview.classList.toggle('has-emj', avatar.startsWith('emj:'));
+    };
+    drawPreview();
+    const nameInput = form.querySelector('input[name="name"]');
+    if (nameInput) nameInput.addEventListener('input', drawPreview);
+    form.addEventListener('click', (ev) => {
+      const em = ev.target.closest('[data-emj]');
+      if (em) {
+        avatar = 'emj:' + em.dataset.emj;
+        $$('.emote-opt', form).forEach((x) => x.classList.toggle('active', x === em));
+        drawPreview();
+        return;
+      }
+      const init = ev.target.closest('[data-ava="init"]');
+      if (init) {
+        avatar = '';
+        $$('.emote-opt', form).forEach((x) => x.classList.remove('active'));
+        drawPreview();
+      }
+    });
+    const file = $('#pfAvaFile', form);
+    if (file) file.addEventListener('change', async () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      try {
+        avatar = await compressAvatar(f);
+        $$('.emote-opt', form).forEach((x) => x.classList.remove('active'));
+        drawPreview();
+        toast('ছবি তৈরি — এখন “সেভ করো” চাপো।', 'success', 2200);
+      } catch (ex) {
+        toast(ex.message || 'ছবি আপলোড হয়নি।', 'error', 3000);
+      }
+      file.value = '';
+    });
+  }
+  window.__fqOpenProfileV4 = openProfileV4;
+
+  /* ================================================================
      HOSTS + HOOKS
      ================================================================ */
   function ensureHosts() {
@@ -451,6 +619,7 @@
   FQ.onRender(() => {
     ensureHosts();
     ensureHeroMascot();
+    syncTopbarAvatar();
     renderQuests();
     renderMonthSummary();
   });

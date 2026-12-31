@@ -159,6 +159,7 @@ function publicUser(user) {
     checkins: user.checkins || [],
     penalties: user.penalties || [],
     mascot: user.mascot || '',
+    avatar: user.avatar || '',
     corrections: user.corrections || [],
     quests: (user.quests && user.quests.date) ? user.quests : { date: '', done: {} },
     dayNotes: user.dayNotes || {},
@@ -186,6 +187,7 @@ function newUser(name, email, password) {
     checkins: [],
     penalties: [],
     mascot: '',
+    avatar: '',
     corrections: [],
     quests: { date: '', done: {} },
     dayNotes: {},
@@ -273,6 +275,19 @@ function memberName(id) {
   return u ? u.name : 'সদস্য';
 }
 
+function memberAvatar(id) {
+  const u = db.users.find((x) => x.id === id);
+  return u ? (u.avatar || '') : '';
+}
+
+function normalizeAvatar(v) {
+  if (v === '' || v === null) return '';
+  if (typeof v !== 'string') return null;
+  if (/^emj:[\s\S]{1,24}$/u.test(v)) return v;
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= 240000) return v;
+  return null;
+}
+
 function groupSummary(g, me) {
   const collected = round2(g.contributions.reduce((s, c) => s + c.amount, 0));
   return {
@@ -297,24 +312,24 @@ function groupDetail(g, me) {
   const members = g.members.map((m) => {
     const paidThis = paidThisOf(m.userId);
     return {
-      id: m.userId, name: memberName(m.userId), role: roleOf(m.userId), joinedAt: m.joinedAt,
+      id: m.userId, name: memberName(m.userId), avatar: memberAvatar(m.userId), role: roleOf(m.userId), joinedAt: m.joinedAt,
       paidThis, totalPaid: totalPaidOf(m.userId), due: round2(Math.max(0, (g.amount || 0) - paidThis)), reason: noteOf(m.userId),
     };
   });
   const collected = round2(g.contributions.reduce((s, c) => s + c.amount, 0));
   const allocated = round2(g.goals.reduce((s, x) => s + (x.saved || 0), 0));
   const thisPeriod = round2(g.contributions.filter((c) => periodKeyFor(g.cycle, c.date) === periodKey).reduce((s, c) => s + c.amount, 0));
-  const ranking = members.slice().sort((a, b) => b.totalPaid - a.totalPaid || a.name.localeCompare(b.name)).map((m, i) => ({ userId: m.id, name: m.name, total: m.totalPaid, rank: i + 1 }));
+  const ranking = members.slice().sort((a, b) => b.totalPaid - a.totalPaid || a.name.localeCompare(b.name)).map((m, i) => ({ userId: m.id, name: m.name, avatar: m.avatar || '', total: m.totalPaid, rank: i + 1 }));
   return {
     id: g.id, name: g.name, type: g.type, desc: g.desc || '', code: g.code, cycle: g.cycle, amount: g.amount || 0,
     leaderId: g.leaderId, isLeader, isStaff, myRole: isLeader ? 'leader' : isStaff ? 'co-leader' : 'member',
     cycleLabel: g.cycle === 'weekly' ? 'সাপ্তাহিক' : 'মাসিক', periodKey,
     createdAt: g.createdAt, updatedAt: g.updatedAt,
-    leader: { id: g.leaderId, name: memberName(g.leaderId) },
-    coLeaders: (g.coLeaders || []).map((id) => ({ id, name: memberName(id) })),
+    leader: { id: g.leaderId, name: memberName(g.leaderId), avatar: memberAvatar(g.leaderId) },
+    coLeaders: (g.coLeaders || []).map((id) => ({ id, name: memberName(id), avatar: memberAvatar(id) })),
     members,
     contributions: contribs.slice(0, 300).map((c) => ({
-      id: c.id, userId: c.userId, name: memberName(c.userId), amount: c.amount, date: c.date, note: c.note || '',
+      id: c.id, userId: c.userId, name: memberName(c.userId), avatar: memberAvatar(c.userId), amount: c.amount, date: c.date, note: c.note || '',
       method: c.method || 'হাতে নগদ', recordedBy: c.recordedBy, recordedByName: memberName(c.recordedBy), createdAt: c.createdAt,
     })),
     contributionTotal: g.contributions.length,
@@ -542,12 +557,12 @@ async function apiUser(req, res, pathname) {
     if (changed) queueSave();
     const sorted = db.users.slice().sort((a, b) => (b.xp || 0) - (a.xp || 0) || ((b.streak && b.streak.count) || 0) - ((a.streak && a.streak.count) || 0) || String(a.createdAt).localeCompare(String(b.createdAt)));
     const leaders = sorted.slice(0, 60).map((usr, i) => ({
-      rank: i + 1, id: usr.id, name: usr.name, xp: usr.xp || 0, level: levelFor(usr.xp || 0),
+      rank: i + 1, id: usr.id, name: usr.name, avatar: usr.avatar || '', xp: usr.xp || 0, level: levelFor(usr.xp || 0),
       streak: (usr.streak && usr.streak.count) || 0, isMe: usr.id === user.id,
     }));
     const myIndex = sorted.findIndex((usr) => usr.id === user.id);
     const me = myIndex === -1 ? null : {
-      rank: myIndex + 1, id: user.id, name: user.name, xp: user.xp || 0, level: levelFor(user.xp || 0),
+      rank: myIndex + 1, id: user.id, name: user.name, avatar: user.avatar || '', xp: user.xp || 0, level: levelFor(user.xp || 0),
       streak: (user.streak && user.streak.count) || 0, total: sorted.length, isMe: true,
     };
     return json(res, 200, { leaders, me, total: sorted.length });
@@ -977,6 +992,11 @@ async function apiUser(req, res, pathname) {
     const body = await readBody(req);
     let changed = false;
     if (typeof body.mascot === 'string' && /^[a-z0-9-]{1,24}$/.test(body.mascot)) { user.mascot = body.mascot; changed = true; }
+    if (body.avatar !== undefined) {
+      const av = normalizeAvatar(body.avatar);
+      if (av === null) return json(res, 400, { error: 'অ্যাভাটার সঠিক নয়। ছোট একটি ছবি বা ইমোজি বাছো।' });
+      user.avatar = av; changed = true;
+    }
     if (body.name !== undefined) {
       const name = safeText(body.name, 40);
       if (name.length < 2) return json(res, 400, { error: 'নাম কমপক্ষে ২ অক্ষরের হতে হবে।' });
